@@ -804,7 +804,7 @@
   if (motionBtn) motionBtn.addEventListener('click', () => { const on = motionBtn.getAttribute('aria-pressed') !== 'true'; localStorage.setItem('dm-motion', on ? '1' : '0'); applyMotion(on); rerender(); });
   function enhanceFigs() {
     $$('.fig', view).forEach(fig => {
-      if (fig.dataset.fb || !fig.querySelector('svg') || fig.closest('.figbar')) return;
+      if (fig.dataset.fb || !fig.querySelector('svg') || fig.closest('.figbar, .nofb')) return;
       if (!fig.querySelector('svg.art, svg.molfig, .stepfig svg') && !fig.closest('.stepfig')) return;
       fig.dataset.fb = '1';
       if (!fig.parentElement.classList.contains('figwrap')) { const w = document.createElement('div'); w.className = 'figwrap'; fig.parentNode.insertBefore(w, fig); w.appendChild(fig); }

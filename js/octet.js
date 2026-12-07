@@ -579,14 +579,14 @@
   function stageSec(k) {
     const sg = M.stages.find(x => x.id === k);
     const prev = k === 3 ? '' : k === 4 ? '三重奏的三個角色淡色保留，' : '前四個角色淡色保留，';
-    const inner = `<p class="note" style="border:0;padding:0;margin-top:-6px">${esc(sg.src)}</p>
+    const inner = `<div class="nofb"><p class="note" style="border:0;padding:0;margin-top:-6px">${esc(sg.src)}</p>
       <div class="o3ctl"><div class="seg" role="group" aria-label="顯示內容">${[['n', '正常生理'], ['p', '第二型糖尿病']].map(v => `<button type="button" data-o3="view" data-o3v="${v[0]}" aria-pressed="${(st.view === 'n' ? 'n' : 'p') === v[0]}">${v[1]}</button>`).join('')}</div></div>
       <div class="o3main">
         <div class="fig o3mainfig" id="o3-f${k}">${figInner(k)}</div>
         <div class="o3stage panel"><b>這一節的重點</b><ul class="o3pts">${sg.pts.map(x => `<li>${esc(x)}</li>`).join('')}</ul><p class="okbox" style="margin:0"><b>關鍵：</b>${esc(sg.key)}</p>
           <p class="note">${prev}點選圖中說明框，可跳到下方對照卡。</p></div>
       </div>
-      <div class="o3mcs">${sg.ids.map(mechCard).join('')}</div>`;
+      <div class="o3mcs">${sg.ids.map(mechCard).join('')}</div></div>`;
     return inner;
   }
   function detailInner() {
