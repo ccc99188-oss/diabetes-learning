@@ -626,3 +626,7 @@ g.m1o:focus-visible .hit,g.m1o:hover .hit{stroke:var(--teal);stroke-width:2;stro
 .pmode{display:flex;width:100%;margin:0}
 .pmode button{flex:1}
 .poolnow{margin:0 0 8px;padding:8px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--line);font-size:15px}
+/* 右側設定欄內容超過高度時，改成欄內捲動，不壓縮任何區塊（否則切換鈕會被壓扁到看不見） */
+.poolside>*{flex-shrink:0}
+.poolside .pmode{position:sticky;top:-12px;z-index:2;background:var(--panel);box-shadow:0 -12px 0 var(--panel)}
+@media (max-width:1180px){.poolside .pmode{position:static;box-shadow:none}}
