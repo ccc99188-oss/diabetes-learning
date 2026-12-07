@@ -344,7 +344,7 @@
     { w: 4, q: '「第二型糖尿病」加 metformin＋SGLT2i＋GLP-1 RA，切到「進食中」：還剩哪些病理問題？', steps: [['三種藥＋進食中', { sc: 't2', meal: true, drugs: ['metformin', 'sglt2i', 'glp1ra'] }]] }
   ];
   const poolWhen = { 1: ['讀完 Module 1 可做', 'w1'], 3: ['讀完 Module 3 後', 'w3'], 4: ['讀完 Module 4 後', 'w4'] };
-  let poolTask = null, poolStep = null;
+  let poolTask = null, poolStep = null, poolMode = 'guide';
   function poolApply(cfg) {
     const sc = DM.poolScenarios.find(x => x.id === cfg.sc);
     S.pool = { sc: cfg.set ? 'custom' : sc.id, meal: cfg.meal !== undefined ? cfg.meal : sc.meal, base: Object.assign({}, sc.p, cfg.set || {}), drugs: (cfg.drugs || []).slice() };
@@ -354,22 +354,39 @@
     const defects = DM.poolDefects(poolState());
     return `<h3>仍存在的病理問題</h3>${defects.length ? `<ul class="defects">${defects.map(x => `<li class="${x.fixed ? 'fx' : ''}">${x.fixed ? '◐ 已有藥物介入：' : '● 仍存在：'}${esc(x.t)}</li>`).join('')}</ul><p class="note">「已介入」只表示有藥物作用在這個環節，不代表問題被完全矯正。</p>` : '<p class="note">目前參數接近正常生理。</p>'}`;
   }
+  /* 圖上方固定顯示目前的設定 */
+  function poolNow() {
+    const st = poolState(), sc = DM.poolScenarios.find(x => x.id === st.sc);
+    return `<b>目前</b>：${esc(sc ? sc.name : '自訂參數')}・${st.meal ? '進食中' : '空腹'}・用藥：${st.drugs.length ? st.drugs.map(id => poolShort[id]).join('、') : '無'}`;
+  }
   function poolSide() {
     const st = poolState();
     const sc = DM.poolScenarios.find(s => s.id === st.sc);
     const slider = p => { const v = st.base[p.id] !== undefined ? st.base[p.id] : DM.poolNormal[p.id]; const dis = p.id === 'gut' && !st.meal; return `<label class="sl"><span>${p.name}${dis ? '（空腹時無）' : ''}</span><input type="range" min="0" max="3" step="0.05" value="${v}" data-pp="${p.id}" ${dis ? 'disabled' : ''} aria-label="${p.name}"><output>${v.toFixed(2)}</output></label>`; };
     const grp = (g, t) => `<details class="sgrp"><summary>${t}</summary>${DM.poolParams.filter(p => p.grp === g).map(slider).join('')}</details>`;
-    const tk = poolTask !== null ? poolTasks[poolTask] : null;
-    return `<div class="pside-b"><p class="plh">試試看</p>
+    const note = `<div class="okbox"><b>${esc(sc ? sc.name : '自訂')}</b>${st.meal ? '（進食中）' : '（空腹）'}：${fmt(sc ? sc.note : '已自行調整參數。')}</div>`;
+    const taps = st.drugs.length ? `<ul class="taps">${st.drugs.map(id => { const d = DM.poolDrugs[id]; return `<li><b style="color:var(--drug)">${poolShort[id]}</b>：${esc(d.where)}（${esc(d.how)}）。${fmt(d.note)}</li>`; }).join('')}</ul>` : '';
+    const modeSeg = `<div class="seg pmode" role="group" aria-label="操作方式"><button type="button" data-pmode="guide" aria-pressed="${poolMode === 'guide'}">引導練習</button><button type="button" data-pmode="free" aria-pressed="${poolMode === 'free'}">自由操作</button></div>`;
+    if (poolMode === 'guide') {
+      const tk = poolTask !== null ? poolTasks[poolTask] : null;
+      return `${modeSeg}
+      <div class="pside-b"><p class="plh">選一個任務</p>
         <div class="chips">${poolTasks.map((x, i) => `<button type="button" class="chip" data-ptask="${i}" aria-pressed="${poolTask === i}">任務 ${i + 1}<small class="pw ${poolWhen[x.w][1]}">${x.w === 1 ? 'M1' : 'M' + x.w}</small></button>`).join('')}</div>
-        ${tk ? `<p class="ptq"><span class="pwt ${poolWhen[tk.w][1]}">${poolWhen[tk.w][0]}</span>${esc(tk.q)}</p><div class="chips">${tk.steps.map((x, k) => `<button type="button" class="chip drugc" data-pstep="${k}" aria-pressed="${poolStep === k}">${k + 1}. ${esc(x[0])}</button>`).join('')}</div>` : '<p class="note" style="margin:4px 0 0">選一個任務，按下面的步驟一鍵設定，再看圖回答。任務旁的 M1、M3、M4 表示讀完哪個模組後適合做。</p>'}</div>
-      <div class="pside-b"><p class="plh">情境</p>
+        ${tk ? `<p class="ptq"><span class="pwt ${poolWhen[tk.w][1]}">${poolWhen[tk.w][0]}</span>${esc(tk.q)}</p>
+          <p class="plh" style="margin-top:4px">按步驟設定，再看圖回答</p>
+          <div class="chips">${tk.steps.map((x, k) => `<button type="button" class="chip drugc" data-pstep="${k}" aria-pressed="${poolStep === k}">${k + 1}. ${esc(x[0])}</button>`).join('')}</div>` : '<p class="note" style="margin:4px 0 0">任務旁的 M1、M3、M4 表示讀完哪個模組後適合做。</p>'}</div>
+      ${tk && poolStep !== null ? `<div class="pside-b">${note}${taps}</div>` : ''}
+      <p class="note" style="margin:0">想自己換情境、給藥，切到「自由操作」。</p>`;
+    }
+    return `${modeSeg}
+      <div class="pside-b"><p class="plh">① 選一個人</p>
         <div class="chips">${DM.poolScenarios.map(s => `<button type="button" class="chip" data-psc="${s.id}" aria-pressed="${st.sc === s.id}">${s.name}</button>`).join('')}</div>
         <div class="seg" role="group" aria-label="進食狀態"><button type="button" data-pmeal="0" aria-pressed="${!st.meal}">空腹</button><button type="button" data-pmeal="1" aria-pressed="${st.meal}">進食中</button></div>
-        <div class="okbox"><b>${esc(sc ? sc.name : '自訂')}</b>${st.meal ? '（進食中）' : '（空腹）'}：${fmt(sc ? sc.note : '已自行調整參數。')}</div></div>
-      <div class="pside-b"><p class="plh">藥物作用切換</p>
+        ${note}
+        <p class="note" style="margin:6px 0 0">換一個人時，藥物會自動清空。</p></div>
+      <div class="pside-b"><div class="row" style="justify-content:space-between;align-items:center"><p class="plh" style="margin:0">② 給藥（可複選）</p>${st.drugs.length ? '<button type="button" class="btn small ghost" data-pa="cleard">清除藥物</button>' : ''}</div>
         <div class="chips">${DM.drugOrder.map(id => `<button type="button" class="chip" data-pd="${id}" aria-pressed="${st.drugs.includes(id)}">${poolShort[id]}</button>`).join('')}</div>
-        ${st.drugs.length ? `<ul class="taps">${st.drugs.map(id => { const d = DM.poolDrugs[id]; return `<li><b style="color:var(--drug)">${poolShort[id]}</b>：${esc(d.where)}（${esc(d.how)}）。${fmt(d.note)}</li>`; }).join('')}</ul>` : '<p class="note" style="margin:4px 0 0">選擇藥物，看它轉動哪一個水龍頭。</p>'}</div>
+        ${taps || '<p class="note" style="margin:4px 0 0">選擇藥物，看它轉動哪一個水龍頭。</p>'}</div>
       <details class="pside-b padv"><summary>進階：自己調參數</summary>${grp('in', '流入端')}${grp('out', '流出端')}${grp('ctl', '控制系統')}
         <button type="button" class="btn small ghost" data-pa="resetp">參數回到此情境預設</button></details>`;
   }
@@ -377,10 +394,11 @@
     const st = poolState();
     return `<h1>Module 2　血糖動態水池模擬器</h1>
     <p class="alert"><b>定性的教學模型。</b>水位與流量都是無單位的示意值，公式只為了呈現方向與因果，不是人體血糖預測工具，也不是處方或劑量計算器；藥物效果的大小不代表真實療效比較。</p>
-    <p class="okbox"><b>第一次來？</b>先做右側的任務 1、2（正常生理）。第二型糖尿病情境、任務 3 適合讀完 <a href="#octet">Module 3</a> 再回來；藥物切換、任務 4、5 適合讀完 <a href="#drugs">Module 4</a> 再回來。</p>
+    <p class="okbox"><b>第一次來？</b>先在右側「引導練習」做任務 1、2（正常生理）。任務 3 和第二型糖尿病情境適合讀完 <a href="#octet">Module 3</a> 再回來；任務 4、5 和給藥適合讀完 <a href="#drugs">Module 4</a> 再回來。</p>
     <p>${starBtn('pool', '血糖水池模擬器', '#pool')}</p>
     <div class="pool2">
       <div class="poolmain">
+        <p id="pool-now" class="poolnow" aria-live="polite">${poolNow()}</p>
         <div class="fig" id="pool-fig"></div>
         <div class="poolstat">
           <p id="pool-lv" class="poollv" aria-live="polite"></p>
@@ -652,6 +670,7 @@
     }
     else if (h === 'pool' || h.startsWith('pool-')) {
       const k = h.slice(5);
+      if (k) poolMode = 'free';
       if (k === 'combo') { S.pool = Object.assign(poolState(), { drugs: S.combo.slice() }); save('pool'); }
       else if (DM.poolDrugs[k]) { S.pool = Object.assign(poolDefault(), { drugs: [k] }); save('pool'); }
       html = vPool(); after = () => poolStart(poolAnim.L != null ? poolAnim.L : 1);
@@ -699,9 +718,10 @@
       const nx = box.querySelector(`.lv[data-lv="${+lv.dataset.lv + 1}"]`); if (nx) nx.hidden = false; else box.insertAdjacentHTML('beforeend', '<p class="okbox" style="margin-top:8px">這條推理鏈完成了。試著不看畫面，從第一題一路講到最後一題。</p>');
       return;
     }
+    if (d.pmode) { poolMode = d.pmode; const side = $('#pool-side'); if (side) side.innerHTML = poolSide(); return; }
     if (d.ptask !== undefined) { poolTask = poolTask === +d.ptask ? null : +d.ptask; poolStep = null; const side = $('#pool-side'); if (side) side.innerHTML = poolSide(); return; }
     if (d.pstep !== undefined) { poolStep = +d.pstep; poolApply(poolTasks[poolTask].steps[poolStep][1]); refreshPool(true); if (matchMedia('(max-width:1180px)').matches) { const f = $('#pool-fig'); if (f) f.scrollIntoView({ behavior: DM.reduceMotion() ? 'auto' : 'smooth', block: 'start' }); } return; }
-    if (d.psc) { poolStep = null; const sc = DM.poolScenarios.find(x => x.id === d.psc); S.pool = { sc: sc.id, meal: sc.meal, base: Object.assign({}, sc.p), drugs: poolState().drugs }; save('pool'); $$('[data-pmeal]').forEach(b => b.setAttribute('aria-pressed', b.dataset.pmeal === (sc.meal ? '1' : '0'))); refreshPool(); return; }
+    if (d.psc) { poolStep = null; const sc = DM.poolScenarios.find(x => x.id === d.psc); S.pool = { sc: sc.id, meal: sc.meal, base: Object.assign({}, sc.p), drugs: [] }; save('pool'); $$('[data-pmeal]').forEach(b => b.setAttribute('aria-pressed', b.dataset.pmeal === (sc.meal ? '1' : '0'))); refreshPool(); return; }
     if (d.pmeal) { poolStep = null; poolState().meal = d.pmeal === '1'; save('pool'); $$('[data-pmeal]').forEach(b => b.setAttribute('aria-pressed', b.dataset.pmeal === d.pmeal)); refreshPool(); return; }
     if (d.pd) { poolStep = null; const st = poolState(); st.drugs = st.drugs.includes(d.pd) ? st.drugs.filter(x => x !== d.pd) : st.drugs.concat(d.pd); save('pool'); refreshPool(); return; }
     if (d.pa) {
@@ -710,6 +730,7 @@
       else if (d.pa === 'step') { stopPool(); if (a.tr) { a.i = Math.min(a.tr.length - 1, a.i + 8); a.L = a.tr[a.i].L; } poolDraw(); }
       else if (d.pa === 'replay') { if (a.tr) poolStart(a.tr[0].L); }
       else if (d.pa === 'from1') poolStart(1);
+      else if (d.pa === 'cleard') { poolState().drugs = []; save('pool'); refreshPool(); }
       else if (d.pa === 'resetp') { const st = poolState(); const sc = DM.poolScenarios.find(x => x.id === st.sc); st.base = Object.assign({}, sc ? sc.p : {}); save('pool'); refreshPool(); }
       return;
     }
@@ -768,6 +789,7 @@
   function refreshPool(fromStart) {
     const side = $('#pool-side'); if (side) side.innerHTML = poolSide();
     const df = $('#pool-def'); if (df) df.innerHTML = poolDefects();
+    const nw = $('#pool-now'); if (nw) nw.innerHTML = poolNow();
     poolStart(fromStart ? 1 : poolAnim.L);
   }
   view.addEventListener('toggle', e => { const l = e.target.dataset && e.target.dataset.lesson; if (l) { if (e.target.open) openLessons.add(l); else openLessons.delete(l); } }, true);
@@ -781,7 +803,7 @@
       e.target.nextElementSibling.textContent = (+e.target.value).toFixed(2);
       $$('[data-psc]').forEach(b => b.setAttribute('aria-pressed', 'false'));
       poolStep = null;
-      clearTimeout(DM.ppT); DM.ppT = setTimeout(() => { poolStart(poolAnim.L); const df = $('#pool-def'); if (df) df.innerHTML = poolDefects(); }, 120);
+      clearTimeout(DM.ppT); DM.ppT = setTimeout(() => { poolStart(poolAnim.L); const df = $('#pool-def'); if (df) df.innerHTML = poolDefects(); const nw = $('#pool-now'); if (nw) nw.innerHTML = poolNow(); }, 120);
       return;
     }
     if (e.target.matches('[data-sim],[data-simmed]')) { S.sim = readSim(); save('sim'); $('#simres').innerHTML = simResult(S.sim); }

@@ -621,3 +621,8 @@ g.m1o:focus-visible .hit,g.m1o:hover .hit{stroke:var(--teal);stroke-width:2;stro
 .pwt{display:inline-block;margin-right:6px;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;border:1px solid currentColor}
 .w1{color:var(--teal)}.w3{color:var(--path)}.w4{color:var(--drug)}
 .chip[aria-pressed="true"] .pw{color:#fff}
+
+/* ---- Module 2：引導練習／自由操作 ---- */
+.pmode{display:flex;width:100%;margin:0}
+.pmode button{flex:1}
+.poolnow{margin:0 0 8px;padding:8px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--line);font-size:15px}
