@@ -95,3 +95,23 @@ DM.studyById = {};
 DM.studies.forEach(s => { DM.studyById[s.id] = s; });
 DM.guideById = {};
 DM.guidelines.forEach(g => { DM.guideById[g.id] = g; });
+
+/* 生理學與病理生理綜論（2026-12-07 以 Crossref 核對 DOI、題名、年份）：用 [[id]] 引用，列在「指引與文獻」的生理學區 */
+DM.reviews = [
+  { id: 'wasserman09', name: 'Wasserman 2009', year: 2009, journal: 'Am J Physiol Endocrinol Metab', doi: '10.1152/ajpendo.90563.2008', finding: 'Four grams of glucose：血液中只有約 4 g 葡萄糖，靠流入與流出持續交換維持濃度。' },
+  { id: 'gerich10', name: 'Gerich 2010', year: 2010, journal: 'Diabet Med', doi: '10.1111/j.1464-5491.2009.02894.x', finding: '腎臟在葡萄糖恆定中的角色：糖質新生、利用、過濾與再吸收；糖尿病時腎臟產糖與再吸收都增加。' },
+  { id: 'rizza10', name: 'Rizza 2010', year: 2010, journal: 'Diabetes', doi: '10.2337/db10-1032', finding: '第二型糖尿病空腹與餐後高血糖的成因：內源性葡萄糖生成抑制不足、胰島素分泌與作用缺陷。' },
+  { id: 'petersen18', name: 'Petersen & Shulman 2018', year: 2018, journal: 'Physiol Rev', doi: '10.1152/physrev.00063.2017', finding: '胰島素作用與胰島素阻抗機轉：肝臟、肌肉、脂肪組織的訊息傳遞與脂質中間產物。' },
+  { id: 'richter13', name: 'Richter & Hargreaves 2013', year: 2013, journal: 'Physiol Rev', doi: '10.1152/physrev.00038.2012', finding: '運動、GLUT4 與骨骼肌葡萄糖攝取：肌肉收縮可不依賴胰島素使 GLUT4 移位。' },
+  { id: 'rorsman18', name: 'Rorsman & Ashcroft 2018', year: 2018, journal: 'Physiol Rev', doi: '10.1152/physrev.00008.2017', finding: 'β 細胞電生理與胰島素分泌：葡萄糖代謝 → K-ATP 關閉 → 去極化 → Ca²⁺ → 胞吐。' },
+  { id: 'gromada18', name: 'Gromada 2018', year: 2018, journal: 'Nat Rev Endocrinol', doi: '10.1038/s41574-018-0097-y', finding: '糖尿病中的 α 細胞：升糖素分泌調控與高升糖素血症。' },
+  { id: 'unger12', name: 'Unger & Cherrington 2012', year: 2012, journal: 'J Clin Invest', doi: '10.1172/JCI60016', finding: '以升糖素為中心重新理解糖尿病（觀點文章，屬理論架構）。' },
+  { id: 'nauck18', name: 'Nauck & Meier 2018', year: 2018, journal: 'Diabetes Obes Metab', doi: '10.1111/dom.13129', finding: '腸泌素在健康與疾病中的角色：腸泌素效應、第二型糖尿病中 GIP 作用減弱。' },
+  { id: 'holst07', name: 'Holst 2007', year: 2007, journal: 'Physiol Rev', doi: '10.1152/physrev.00034.2006', finding: 'GLP-1 生理：分泌、DPP-4 快速降解、對胰島素、升糖素、胃排空與食慾的作用。' },
+  { id: 'rena17', name: 'Rena 2017', year: 2017, journal: 'Diabetologia', doi: '10.1007/s00125-017-4342-z', finding: 'Metformin 作用機轉：主要降低肝臟葡萄糖生成，分子機轉仍有多種假說；腸道作用也受重視。' },
+  { id: 'merovci14', name: 'Merovci 2014', year: 2014, journal: 'J Clin Invest', doi: '10.1172/JCI70704', finding: 'Dapagliflozin 降低血糖後改善肌肉胰島素敏感度，但內源性葡萄糖生成與升糖素代償性上升。' },
+  { id: 'ferrannini14', name: 'Ferrannini 2014', year: 2014, journal: 'J Clin Invest', doi: '10.1172/JCI72227', finding: 'Empagliflozin 的代謝反應：尿糖增加、內源性葡萄糖生成上升、能量來源轉向脂肪。' },
+  { id: 'mergenthaler13', name: 'Mergenthaler 2013', year: 2013, journal: 'Trends Neurosci', doi: '10.1016/j.tins.2013.07.001', finding: '大腦的葡萄糖使用：主要經 GLUT1／GLUT3，不依賴胰島素。' },
+  { id: 'hwang14', name: 'Hwang & Weiss 2014', year: 2014, journal: 'Diabetes Metab Res Rev', doi: '10.1002/dmrr.2486', finding: '類固醇誘發糖尿病：肝臟糖質新生增加、周邊胰島素阻抗、β 細胞分泌受抑制；臨床處理原則。' }
+];
+DM.reviews.forEach(s => { DM.studyById[s.id] = s; });

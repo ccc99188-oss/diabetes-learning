@@ -186,3 +186,81 @@ th,td{padding:6px 4px}
 .stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--muted)}
 }
 .compare .fig svg{max-height:560px}
+/* ---------- 教學主軸：水池、概念課、逐步圖解、推理鏈 ---------- */
+.muted{color:var(--muted)}
+.order{columns:2 18em;margin:8px 0 0;padding-left:1.4em}.order li{break-inside:avoid;margin-bottom:4px}
+.causal li{margin-bottom:8px}
+.card.bal-up{border-top:4px solid var(--path)}.card.bal-eq{border-top:4px solid var(--teal)}.card.bal-down{border-top:4px solid var(--warn)}
+.okbox details,.panel details{margin-top:6px}
+details.lay2>summary,details.lay3>summary{cursor:pointer;font-size:14px;font-weight:700;color:var(--teal);list-style:none;display:inline-flex;align-items:center;gap:6px;min-height:32px}
+details.lay3>summary{color:var(--drug)}
+details.lay2>summary::before,details.lay3>summary::before{content:"＋";font-weight:400}
+details.lay2[open]>summary::before,details.lay3[open]>summary::before{content:"－"}
+details.lay2>p{border-left:3px solid var(--teal);padding-left:10px;margin:4px 0 8px}
+details.lay3>p{border-left:3px solid var(--drug);padding-left:10px;margin:4px 0 8px}
+.stages{display:flex;align-items:stretch;gap:6px;overflow-x:auto;padding-bottom:4px}
+.stages>div{flex:1 1 0;min-width:10.5em;border-radius:10px;padding:10px 12px;font-size:14.5px}
+.stages>div p{margin:4px 0 0}
+.stages .okbox{margin:0}
+.sarr{align-self:center;color:var(--muted);font-size:20px;flex:none}
+details.lesson{border:1px solid var(--line);border-radius:14px;margin:12px 0;background:var(--bg)}
+details.lesson>summary{cursor:pointer;padding:14px 18px;display:flex;flex-direction:column;gap:2px;list-style:none;border-radius:14px}
+details.lesson>summary:hover{background:var(--panel)}
+details.lesson>summary::-webkit-details-marker{display:none}
+details.lesson .ltitle{font-family:"Noto Serif TC","Songti TC",serif;font-size:20px;font-weight:700;color:var(--navy)}
+details.lesson .ltitle::before{content:"▸ ";color:var(--teal)}
+details.lesson[open] .ltitle::before{content:"▾ "}
+details.lesson .lone{color:var(--muted);font-size:15px}
+.lbody{padding:4px 18px 18px}
+.lbody h4{margin:16px 0 8px;font-size:16px;color:var(--navy)}
+.lsticky{position:sticky;top:72px}
+ol.steps{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+ol.steps>li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+ol.steps p{margin:4px 0}
+.sn{width:26px;height:26px;border-radius:50%;background:var(--teal-bg);color:var(--teal);display:grid;place-items:center;font-size:13px}
+.conf h4{margin:10px 0 6px}
+.chain{border:1px dashed var(--teal);border-radius:12px;padding:12px 14px;margin-top:16px}
+.chain .lv{border-top:1px solid var(--line);margin-top:8px;padding-top:4px}
+.chain .ans{margin-top:6px}
+.stepfig{margin:0}
+.stepfig figcaption{margin-bottom:6px}
+.sf-cap{min-height:4.8em;margin:8px 0;padding:10px 12px;background:var(--panel);border-radius:10px;font-size:15px}
+.sf-ctl{gap:6px}
+.sf-dots{display:flex;gap:6px;margin-top:8px}
+.sf-dots button{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--teal);background:transparent;padding:0;min-height:0}
+.sf-dots button[aria-pressed=true]{background:var(--teal)}
+.dg-lab{font-size:14px;font-weight:700;fill:var(--ink)}
+.dg-sub{font-size:11.5px;fill:var(--muted)}
+.dg-elab{font-size:12px;font-weight:700;paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.dg-frame{font-size:15px;font-weight:700}
+.dg-el{transition:opacity .4s}
+.stepfig svg .dg-el:not(.hi){opacity:.55}
+.dg-el.hi rect{filter:drop-shadow(0 0 3px rgba(15,127,134,.35))}
+.dg-flow{stroke-dasharray:6 6;animation:flow 1.6s linear infinite}
+.poolsvg .pl{font-size:14px;font-weight:700;fill:var(--ink)}
+.poolsvg .ph{font-size:14px;font-weight:700;fill:var(--navy)}
+.poolsvg .pz{font-size:12px;fill:var(--muted)}
+.poolsvg .pf{stroke-dasharray:8 7;stroke-linecap:round;animation:flow 1.2s linear infinite}
+.poolsvg .pf.paused{animation-play-state:paused}
+.trace{display:block;width:100%;height:auto}
+.ro{display:grid;grid-template-columns:3em minmax(0,1fr);align-items:center;gap:8px;margin:6px 0;font-size:14px}
+.sbar{display:flex;height:16px;border-radius:4px;overflow:hidden;background:var(--line);transition:width .2s}
+.sbar i{display:block;height:100%}
+.trend{font-weight:700;margin:8px 0}
+.trend.t-up{color:var(--path)}.trend.t-down{color:var(--warn)}.trend.t-eq{color:var(--teal)}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 9em 3em;gap:8px;align-items:center;font-size:14px;padding:4px 0}
+.sl input{width:100%;accent-color:var(--teal)}
+.sl output{font-variant-numeric:tabular-nums;color:var(--muted)}
+details.sgrp{border:1px solid var(--line);border-radius:10px;padding:4px 12px;margin:8px 0}
+details.sgrp>summary{cursor:pointer;font-weight:700;min-height:36px;display:flex;align-items:center}
+ul.taps{padding-left:1.2em}ul.taps li{margin-bottom:6px}
+ul.defects{list-style:none;padding:0;margin:6px 0}
+ul.defects li{color:var(--path);margin-bottom:4px}
+ul.defects li.fx{color:var(--drug)}
+ol.tries li{margin-bottom:6px}
+details.adv{margin-top:28px;border:1px solid var(--line);border-radius:12px;padding:10px 16px}
+details.adv>summary{cursor:pointer;min-height:36px}
+@media (prefers-reduced-motion:reduce){.dg-flow,.poolsvg .pf{animation:none}.dg-el{transition:none}}
+@media (max-width:900px){.lsticky{position:static}.sl{grid-template-columns:minmax(0,1fr) 7em 3em}}
+@media (max-width:600px){.stages{flex-direction:column}.sarr{transform:rotate(90deg)}.stages>div{min-width:0}.lbody{padding:4px 10px 14px}.sl{grid-template-columns:minmax(0,1fr) 3em}.sl input{grid-column:1/-1;grid-row:2}}
+.seg{flex-wrap:wrap}
