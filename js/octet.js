@@ -21,6 +21,7 @@
   const load = () => { try { return JSON.parse(localStorage.getItem('dm-o3') || 'null') || {}; } catch (e) { return {}; } };
   const st = Object.assign({ stage: 3, view: 'p', drug: 'metformin', sel: 'beta', tab: 'n', mdrug: {}, mem: false, rev: [], chain: 'ffa', lab: { def: ['liver', 'muscle'], drugs: [] }, qtab: 'blank' }, load());
   const persist = () => { try { localStorage.setItem('dm-o3', JSON.stringify({ stage: st.stage, view: st.view, drug: st.drug, sel: st.sel, tab: st.tab, mdrug: st.mdrug, chain: st.chain, lab: st.lab, qtab: st.qtab })); } catch (e) { /* 無法儲存時只在本次有效 */ } };
+  if (!M.chains.find(c => c.id === st.chain)) st.chain = 'ffa';
   const net = { i: null, playing: false, timer: null };
   let newIds = [];
 
@@ -377,9 +378,17 @@
     const upto = net.i === null ? ch.steps.length - 1 : net.i;
     const e = net.i === null ? null : M.edges.find(x => x.id === ch.steps[net.i]);
     const evc = { S: 'ev-p', I: 'ev-i', H: 'ev-h' };
-    const txt = e ? `<b>${net.i + 1}／${ch.steps.length}　${esc(e.lab)}</b> <span class="ev ${evc[e.ev]}">${M.evStyle[e.ev].name}</span><br>${esc(e.info)}${net.i === ch.steps.length - 1 && ch.sum ? `<br><b>小結：</b>${esc(ch.sum)}${ch.loop ? '　<b style="color:var(--path)">↻ 回到起點，形成惡性循環</b>' : ''}` : ''}`
-      : `${ch.sum ? esc(ch.sum) + '　' : ''}按「▶ 播放」逐步顯示因果箭頭，或點選任一箭頭看說明。`;
-    return `<div class="fig o3netfig">${netSvg('wide', ch, upto)}${netSvg('narrow', ch, upto)}</div><p class="o3step" aria-live="polite">${txt}</p>`;
+    const desc = ch.desc === 'tox0' ? M.tox[0] : ch.desc === 'tox1' ? M.tox[1] : M.chainDesc[ch.desc];
+    const step = e ? `<b>${net.i + 1}／${ch.steps.length}　${esc(M.nodes[e.a].name)} → ${esc(M.nodes[e.b].name)}：${esc(e.lab)}</b> <span class="ev ${evc[e.ev]}">${M.evStyle[e.ev].name}</span><br>${esc(e.info)}${net.i === ch.steps.length - 1 ? `<br><b>小結：</b>${esc(ch.sum)}${ch.loop ? '　<b style="color:var(--path)">↻ 回到起點，形成惡性循環</b>' : ''}` : ''}`
+      : `<b>小結：</b>${esc(ch.sum)}<br><span class="muted">按「▶ 播放」逐步顯示因果箭頭，或點選任一箭頭看說明。</span>`;
+    return `<div class="o3net2">
+      <div class="fig o3netfig">${netSvg('wide', ch, upto)}${netSvg('narrow', ch, upto)}</div>
+      <aside class="o3netside">
+        <div class="o3chs" role="group" aria-label="故事線">${M.chains.map(c => `<button type="button" class="o3ch${c.id === ch.id ? ' on' : ''}" data-o3="chain" data-o3v="${c.id}" aria-pressed="${c.id === ch.id}"><b>${esc(c.name)}</b><small>${esc(c.sub)}・${c.sec}</small></button>`).join('')}</div>
+        <div class="o3chd">${ui().layered(desc)}</div>
+        <div class="row o3netbtn"><button type="button" class="btn small" data-o3="netplay">${net.playing ? '❚❚ 暫停' : '▶ 播放'}</button><button type="button" class="btn small ghost" data-o3="netstep" data-o3v="-1">◀ 上一步</button><button type="button" class="btn small ghost" data-o3="netstep" data-o3v="1">下一步 ▶</button><button type="button" class="btn small ghost" data-o3="netreplay">↺</button></div>
+        <p class="o3step" aria-live="polite">${step}</p>
+      </aside></div>`;
   }
   function netStop() { clearInterval(net.timer); net.timer = null; net.playing = false; }
   function netRefresh() { const w = document.getElementById('o3-netw'); if (w) w.innerHTML = netInner(); const b = document.querySelector('[data-o3="netplay"]'); if (b) b.textContent = net.playing ? '❚❚ 暫停' : '▶ 播放'; }
@@ -637,14 +646,9 @@
       ${deep('深入了解：為什麼糖尿病的血糖不會無限上升？', ui().layered(DM.pool.higher))}
       ${deep('閱讀前須知：這個模型的限制', `<ul>${M.cautions.map(c => `<li>${c}</li>`).join('')}</ul>`)}`;
     const s3 = `<div id="o3-detail">${detailInner()}</div>`;
-    const s4 = `<h3 style="margin-top:0">跨器官的兩種「毒性」</h3>
-      <div class="grid2">${M.tox.map(x => `<div class="panel o3tox"><b>${esc(x.t)}</b>${ui().layered({ L: x.L, S: x.S })}</div>`).join('')}</div>
-      <div class="okbox" style="margin-top:14px"><b>這不是八個獨立的問題。</b>缺陷之間互為因果，形成惡性循環：<b>脂肪酸</b>讓肝與肌肉更阻抗、β 細胞更吃力；<b>高血糖</b>本身（糖毒性）讓 β 細胞更差、阻抗更重；β 衰退與 α 失控讓<b>胰島素／升糖素比例</b>失衡、肝臟產糖更多。下方選一條故事線逐步播放。</div>
-      <div class="o3ctl"><div><span class="o3lab-t">故事線</span><div class="chips">${M.chains.map(c => `<button type="button" class="chip" data-o3="chain" data-o3v="${c.id}" aria-pressed="${st.chain === c.id}">${esc(c.name)}</button>`).join('')}</div></div>
-        <div class="row"><button type="button" class="btn small" data-o3="netplay">▶ 播放</button><button type="button" class="btn small ghost" data-o3="netstep" data-o3v="-1">◀ 上一步</button><button type="button" class="btn small ghost" data-o3="netstep" data-o3v="1">下一步 ▶</button><button type="button" class="btn small ghost" data-o3="netreplay">↺ 重播</button></div></div>
+    const s4 = `<p>八項缺陷彼此牽連，形成三個惡性循環。選一條，按「▶ 播放」逐步看因果箭頭。</p>
       <div id="o3-netw">${netInner()}</div>
-      <div class="legend"><span><i style="background:${C.ffa}"></i>游離脂肪酸</span><span><i style="background:${C.path}"></i>高血糖／糖毒性</span><span><i style="background:${C.insulin}"></i>胰島素（不足）</span><span><i style="background:${C.glucagon}"></i>升糖素</span><span><i style="background:${C.incretin}"></i>腸泌素</span><span><i style="background:#8a5a7a"></i>體重／中樞</span></div>
-      <div class="legend"><span><svg width="34" height="8"><path d="M1,4 H33" stroke="var(--ink)" stroke-width="2.4"/></svg>強實證支持</span><span><svg width="34" height="8"><path d="M1,4 H33" stroke="var(--ink)" stroke-width="2.4" stroke-dasharray="9 6"/></svg>間接效應</span><span><svg width="34" height="8"><path d="M1,4 H33" stroke="var(--ink)" stroke-width="2.4" stroke-dasharray="2 6" stroke-linecap="round"/></svg>假說（尚未充分證實）</span><span>箭頭＝「導致／促進」</span></div>
+      <div class="legend"><span><i style="background:${C.ffa}"></i>脂肪酸</span><span><i style="background:${C.path}"></i>高血糖</span><span><i style="background:${C.insulin}"></i>胰島素</span><span><i style="background:${C.glucagon}"></i>升糖素</span><span><i style="background:${C.incretin}"></i>腸泌素</span><span><i style="background:#8a5a7a"></i>體重／中樞</span><span><svg width="28" height="8"><path d="M1,4 H27" stroke="var(--ink)" stroke-width="2.4"/></svg>強實證</span><span><svg width="28" height="8"><path d="M1,4 H27" stroke="var(--ink)" stroke-width="2.4" stroke-dasharray="9 6"/></svg>間接</span><span><svg width="28" height="8"><path d="M1,4 H27" stroke="var(--ink)" stroke-width="2.4" stroke-dasharray="2 6" stroke-linecap="round"/></svg>假說</span></div>
       <h3>回到開場的三個臨床問題</h3>
       <p class="note" style="margin-top:0">先用 3.1–3.5 的內容自己回答，再展開對照。</p>
       ${M.clinA.map((x, i) => `<details class="deep"><summary>Q${i + 1}　${esc(M.clinQ[i].q)}</summary><div class="deepb"><p>${esc(x)}</p></div></details>`).join('')}`;
@@ -693,8 +697,7 @@
     else if (a === 'tab') { st.tab = v; persist(); refDet(); }
     else if (a === 'tabnext') { st.tab = 'p'; persist(); refDet(); }
     else if (a === 'mdrug') { st.mdrug[st.sel] = v; persist(); refDet(); }
-    else if (a === 'gochain') { st.chain = v; netStop(); net.i = null; persist(); document.querySelectorAll('[data-o3="chain"]').forEach(b => b.setAttribute('aria-pressed', b.dataset.o3v === v)); netRefresh(); document.getElementById('o3-s4').scrollIntoView({ block: 'start' }); netPlay(); }
-    else if (a === 'chain') { st.chain = v; netStop(); net.i = null; persist(); document.querySelectorAll('[data-o3="chain"]').forEach(b => b.setAttribute('aria-pressed', b.dataset.o3v === v)); netRefresh(); }
+    else if (a === 'chain') { st.chain = v; netStop(); net.i = null; persist(); netRefresh(); }
     else if (a === 'netplay') netPlay();
     else if (a === 'netstep') { netStop(); const ch = M.chains.find(c => c.id === st.chain); const cur = net.i === null ? (+v > 0 ? -1 : ch.steps.length) : net.i; net.i = Math.max(0, Math.min(ch.steps.length - 1, cur + +v)); netRefresh(); }
     else if (a === 'netreplay') { netStop(); net.i = null; netPlay(); }
