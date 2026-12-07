@@ -337,12 +337,13 @@
   }
   /* 「試試看」任務：題目文字沿用原本的五題，每一步只是把模擬器設成對應的起點 */
   const poolTasks = [
-    { q: '「正常空腹」→「正常餐後」：哪些流入變大？哪些流出變大？肝臟的方向怎麼變？', steps: [['正常空腹', { sc: 'nf' }], ['正常餐後', { sc: 'pf' }]] },
-    { q: '「運動時」：肌肉流出變大，為什麼水位沒有掉下去？（看肝臟與控制系統）再加上基礎胰島素會怎樣？「正常空腹」加上 SU 呢？', steps: [['運動時', { sc: 'ex' }], ['運動時＋基礎胰島素', { sc: 'ex', drugs: ['insulin'] }], ['正常空腹＋SU', { sc: 'nf', drugs: ['su'] }]] },
-    { q: '「胰島素阻抗（代償期）」：把「胰島素分泌能力」拉回 1，代表 β 細胞失去代償，水位怎麼變？', steps: [['胰島素阻抗（代償期）', { sc: 'ir' }], ['胰島素分泌能力拉回 1', { sc: 'ir', set: { beta: 1 } }]] },
-    { q: '「第二型糖尿病」只加 SGLT2i：尿糖流出變大，但肝臟流入發生什麼事？再加 metformin 呢？', steps: [['第二型糖尿病＋SGLT2i', { sc: 't2', drugs: ['sglt2i'] }], ['再加 Metformin', { sc: 't2', drugs: ['sglt2i', 'metformin'] }]] },
-    { q: '「第二型糖尿病」加 metformin＋SGLT2i＋GLP-1 RA，切到「進食中」：還剩哪些病理問題？', steps: [['三種藥＋進食中', { sc: 't2', meal: true, drugs: ['metformin', 'sglt2i', 'glp1ra'] }]] }
+    { w: 1, q: '「正常空腹」→「正常餐後」：哪些流入變大？哪些流出變大？肝臟的方向怎麼變？', steps: [['正常空腹', { sc: 'nf' }], ['正常餐後', { sc: 'pf' }]] },
+    { w: 1, q: '「運動時」：肌肉流出變大，為什麼水位沒有掉下去？（看肝臟與控制系統）再加上基礎胰島素會怎樣？「正常空腹」加上 SU 呢？', steps: [['運動時', { sc: 'ex' }], ['運動時＋基礎胰島素', { sc: 'ex', drugs: ['insulin'] }], ['正常空腹＋SU', { sc: 'nf', drugs: ['su'] }]] },
+    { w: 3, q: '「胰島素阻抗（代償期）」：把「胰島素分泌能力」拉回 1，代表 β 細胞失去代償，水位怎麼變？', steps: [['胰島素阻抗（代償期）', { sc: 'ir' }], ['胰島素分泌能力拉回 1', { sc: 'ir', set: { beta: 1 } }]] },
+    { w: 4, q: '「第二型糖尿病」只加 SGLT2i：尿糖流出變大，但肝臟流入發生什麼事？再加 metformin 呢？', steps: [['第二型糖尿病＋SGLT2i', { sc: 't2', drugs: ['sglt2i'] }], ['再加 Metformin', { sc: 't2', drugs: ['sglt2i', 'metformin'] }]] },
+    { w: 4, q: '「第二型糖尿病」加 metformin＋SGLT2i＋GLP-1 RA，切到「進食中」：還剩哪些病理問題？', steps: [['三種藥＋進食中', { sc: 't2', meal: true, drugs: ['metformin', 'sglt2i', 'glp1ra'] }]] }
   ];
+  const poolWhen = { 1: ['讀完 Module 1 可做', 'w1'], 3: ['讀完 Module 3 後', 'w3'], 4: ['讀完 Module 4 後', 'w4'] };
   let poolTask = null, poolStep = null;
   function poolApply(cfg) {
     const sc = DM.poolScenarios.find(x => x.id === cfg.sc);
@@ -360,8 +361,8 @@
     const grp = (g, t) => `<details class="sgrp"><summary>${t}</summary>${DM.poolParams.filter(p => p.grp === g).map(slider).join('')}</details>`;
     const tk = poolTask !== null ? poolTasks[poolTask] : null;
     return `<div class="pside-b"><p class="plh">試試看</p>
-        <div class="chips">${poolTasks.map((x, i) => `<button type="button" class="chip" data-ptask="${i}" aria-pressed="${poolTask === i}">任務 ${i + 1}</button>`).join('')}</div>
-        ${tk ? `<p class="ptq">${esc(tk.q)}</p><div class="chips">${tk.steps.map((x, k) => `<button type="button" class="chip drugc" data-pstep="${k}" aria-pressed="${poolStep === k}">${k + 1}. ${esc(x[0])}</button>`).join('')}</div>` : '<p class="note" style="margin:4px 0 0">選一個任務，按下面的步驟一鍵設定，再看圖回答。</p>'}</div>
+        <div class="chips">${poolTasks.map((x, i) => `<button type="button" class="chip" data-ptask="${i}" aria-pressed="${poolTask === i}">任務 ${i + 1}<small class="pw ${poolWhen[x.w][1]}">${x.w === 1 ? 'M1' : 'M' + x.w}</small></button>`).join('')}</div>
+        ${tk ? `<p class="ptq"><span class="pwt ${poolWhen[tk.w][1]}">${poolWhen[tk.w][0]}</span>${esc(tk.q)}</p><div class="chips">${tk.steps.map((x, k) => `<button type="button" class="chip drugc" data-pstep="${k}" aria-pressed="${poolStep === k}">${k + 1}. ${esc(x[0])}</button>`).join('')}</div>` : '<p class="note" style="margin:4px 0 0">選一個任務，按下面的步驟一鍵設定，再看圖回答。任務旁的 M1、M3、M4 表示讀完哪個模組後適合做。</p>'}</div>
       <div class="pside-b"><p class="plh">情境</p>
         <div class="chips">${DM.poolScenarios.map(s => `<button type="button" class="chip" data-psc="${s.id}" aria-pressed="${st.sc === s.id}">${s.name}</button>`).join('')}</div>
         <div class="seg" role="group" aria-label="進食狀態"><button type="button" data-pmeal="0" aria-pressed="${!st.meal}">空腹</button><button type="button" data-pmeal="1" aria-pressed="${st.meal}">進食中</button></div>
@@ -376,6 +377,7 @@
     const st = poolState();
     return `<h1>Module 2　血糖動態水池模擬器</h1>
     <p class="alert"><b>定性的教學模型。</b>水位與流量都是無單位的示意值，公式只為了呈現方向與因果，不是人體血糖預測工具，也不是處方或劑量計算器；藥物效果的大小不代表真實療效比較。</p>
+    <p class="okbox"><b>第一次來？</b>先做右側的任務 1、2（正常生理）。第二型糖尿病情境、任務 3 適合讀完 <a href="#octet">Module 3</a> 再回來；藥物切換、任務 4、5 適合讀完 <a href="#drugs">Module 4</a> 再回來。</p>
     <p>${starBtn('pool', '血糖水池模擬器', '#pool')}</p>
     <div class="pool2">
       <div class="poolmain">

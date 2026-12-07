@@ -615,3 +615,9 @@ g.m1o:focus-visible .hit,g.m1o:hover .hit{stroke:var(--teal);stroke-width:2;stro
 .lvd{font-size:14px;color:var(--muted)}
 #pool-trace .pz{font-size:12px}
 @media (max-width:1180px){.pool2{grid-template-columns:minmax(0,1fr)}.poolside{position:static;max-height:none;order:-1}}
+
+/* ---- Module 2 任務的閱讀時機標示 ---- */
+.pw{margin-left:5px;font-size:11px;font-weight:700;padding:0 5px;border-radius:999px;border:1px solid currentColor;opacity:.85}
+.pwt{display:inline-block;margin-right:6px;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;border:1px solid currentColor}
+.w1{color:var(--teal)}.w3{color:var(--path)}.w4{color:var(--drug)}
+.chip[aria-pressed="true"] .pw{color:#fff}
