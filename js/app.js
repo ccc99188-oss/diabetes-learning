@@ -297,7 +297,10 @@
       <p class="trend t-${trend[0]}">${trend[1]}</p>
       <div class="legend">${ins.concat(outs).map(x => `<span><i style="background:${x[2]}"></i>${x[0]}</span>`).join('')}</div>`;
   }
-  function poolLevelText(L) { return L < 0.55 ? '<b style="color:var(--warn)">低（低血糖範圍）</b>：流出持續大於流入，大腦最先受影響。' : L < 1.25 ? '<b style="color:var(--teal)">正常範圍</b>' : L < 1.5 ? '<b style="color:#9a7a00">偏高</b>' : '<b style="color:var(--path)">高</b>：在較高的水位重新平衡。'; }
+  function poolLevelText(L) {
+    const z = L < 0.55 ? ['低（低血糖範圍）', 'var(--warn)', '流出持續大於流入，大腦最先受影響。'] : L < 1.25 ? ['正常範圍', 'var(--teal)', ''] : L < 1.5 ? ['偏高', '#9a7a00', ''] : ['高', 'var(--path)', '在較高的水位重新平衡。'];
+    return `<span class="lvtag" style="--c:${z[1]}">水位：${z[0]}</span>${z[2] ? `<span class="lvd">${z[2]}</span>` : ''}`;
+  }
   function poolDraw() {
     const a = poolAnim; if (!a.tr) return;
     const t = a.tr[Math.min(a.i, a.tr.length - 1)];
@@ -332,46 +335,61 @@
     poolDraw();
     poolAnim.raf = requestAnimationFrame(tick);
   }
+  /* 「試試看」任務：題目文字沿用原本的五題，每一步只是把模擬器設成對應的起點 */
+  const poolTasks = [
+    { q: '「正常空腹」→「正常餐後」：哪些流入變大？哪些流出變大？肝臟的方向怎麼變？', steps: [['正常空腹', { sc: 'nf' }], ['正常餐後', { sc: 'pf' }]] },
+    { q: '「運動時」：肌肉流出變大，為什麼水位沒有掉下去？（看肝臟與控制系統）再加上基礎胰島素會怎樣？「正常空腹」加上 SU 呢？', steps: [['運動時', { sc: 'ex' }], ['運動時＋基礎胰島素', { sc: 'ex', drugs: ['insulin'] }], ['正常空腹＋SU', { sc: 'nf', drugs: ['su'] }]] },
+    { q: '「胰島素阻抗（代償期）」：把「胰島素分泌能力」拉回 1，代表 β 細胞失去代償，水位怎麼變？', steps: [['胰島素阻抗（代償期）', { sc: 'ir' }], ['胰島素分泌能力拉回 1', { sc: 'ir', set: { beta: 1 } }]] },
+    { q: '「第二型糖尿病」只加 SGLT2i：尿糖流出變大，但肝臟流入發生什麼事？再加 metformin 呢？', steps: [['第二型糖尿病＋SGLT2i', { sc: 't2', drugs: ['sglt2i'] }], ['再加 Metformin', { sc: 't2', drugs: ['sglt2i', 'metformin'] }]] },
+    { q: '「第二型糖尿病」加 metformin＋SGLT2i＋GLP-1 RA，切到「進食中」：還剩哪些病理問題？', steps: [['三種藥＋進食中', { sc: 't2', meal: true, drugs: ['metformin', 'sglt2i', 'glp1ra'] }]] }
+  ];
+  let poolTask = null, poolStep = null;
+  function poolApply(cfg) {
+    const sc = DM.poolScenarios.find(x => x.id === cfg.sc);
+    S.pool = { sc: cfg.set ? 'custom' : sc.id, meal: cfg.meal !== undefined ? cfg.meal : sc.meal, base: Object.assign({}, sc.p, cfg.set || {}), drugs: (cfg.drugs || []).slice() };
+    save('pool');
+  }
+  function poolDefects() {
+    const defects = DM.poolDefects(poolState());
+    return `<h3>仍存在的病理問題</h3>${defects.length ? `<ul class="defects">${defects.map(x => `<li class="${x.fixed ? 'fx' : ''}">${x.fixed ? '◐ 已有藥物介入：' : '● 仍存在：'}${esc(x.t)}</li>`).join('')}</ul><p class="note">「已介入」只表示有藥物作用在這個環節，不代表問題被完全矯正。</p>` : '<p class="note">目前參數接近正常生理。</p>'}`;
+  }
   function poolSide() {
     const st = poolState();
     const sc = DM.poolScenarios.find(s => s.id === st.sc);
-    const defects = DM.poolDefects(st);
     const slider = p => { const v = st.base[p.id] !== undefined ? st.base[p.id] : DM.poolNormal[p.id]; const dis = p.id === 'gut' && !st.meal; return `<label class="sl"><span>${p.name}${dis ? '（空腹時無）' : ''}</span><input type="range" min="0" max="3" step="0.05" value="${v}" data-pp="${p.id}" ${dis ? 'disabled' : ''} aria-label="${p.name}"><output>${v.toFixed(2)}</output></label>`; };
-    const grp = (g, t) => `<details class="sgrp" ${g !== 'in' ? '' : 'open'}><summary>${t}</summary>${DM.poolParams.filter(p => p.grp === g).map(slider).join('')}</details>`;
-    return `<div class="okbox"><b>${esc(sc ? sc.name : '自訂')}</b>${st.meal ? '（進食中）' : '（空腹）'}：${fmt(sc ? sc.note : '已自行調整參數。')}</div>
-      <h3>藥物作用切換</h3>
-      <div class="chips">${DM.drugOrder.map(id => `<button type="button" class="chip" data-pd="${id}" aria-pressed="${st.drugs.includes(id)}">${poolShort[id]}</button>`).join('')}</div>
-      ${st.drugs.length ? `<ul class="taps">${st.drugs.map(id => { const d = DM.poolDrugs[id]; return `<li><b style="color:var(--drug)">${poolShort[id]}</b>：${esc(d.where)}（${esc(d.how)}）。${fmt(d.note)}</li>`; }).join('')}</ul>` : '<p class="note">選擇藥物，看它轉動哪一個水龍頭。</p>'}
-      <h3>仍存在的病理問題</h3>
-      ${defects.length ? `<ul class="defects">${defects.map(x => `<li class="${x.fixed ? 'fx' : ''}">${x.fixed ? '◐ 已有藥物介入：' : '● 仍存在：'}${esc(x.t)}</li>`).join('')}</ul><p class="note">「已介入」只表示有藥物作用在這個環節，不代表問題被完全矯正。</p>` : '<p class="note">目前參數接近正常生理。</p>'}
-      <h3>參數</h3>${grp('in', '流入端')}${grp('out', '流出端')}${grp('ctl', '控制系統')}
-      <button type="button" class="btn small ghost" data-pa="resetp">參數回到此情境預設</button>`;
+    const grp = (g, t) => `<details class="sgrp"><summary>${t}</summary>${DM.poolParams.filter(p => p.grp === g).map(slider).join('')}</details>`;
+    const tk = poolTask !== null ? poolTasks[poolTask] : null;
+    return `<div class="pside-b"><p class="plh">試試看</p>
+        <div class="chips">${poolTasks.map((x, i) => `<button type="button" class="chip" data-ptask="${i}" aria-pressed="${poolTask === i}">任務 ${i + 1}</button>`).join('')}</div>
+        ${tk ? `<p class="ptq">${esc(tk.q)}</p><div class="chips">${tk.steps.map((x, k) => `<button type="button" class="chip drugc" data-pstep="${k}" aria-pressed="${poolStep === k}">${k + 1}. ${esc(x[0])}</button>`).join('')}</div>` : '<p class="note" style="margin:4px 0 0">選一個任務，按下面的步驟一鍵設定，再看圖回答。</p>'}</div>
+      <div class="pside-b"><p class="plh">情境</p>
+        <div class="chips">${DM.poolScenarios.map(s => `<button type="button" class="chip" data-psc="${s.id}" aria-pressed="${st.sc === s.id}">${s.name}</button>`).join('')}</div>
+        <div class="seg" role="group" aria-label="進食狀態"><button type="button" data-pmeal="0" aria-pressed="${!st.meal}">空腹</button><button type="button" data-pmeal="1" aria-pressed="${st.meal}">進食中</button></div>
+        <div class="okbox"><b>${esc(sc ? sc.name : '自訂')}</b>${st.meal ? '（進食中）' : '（空腹）'}：${fmt(sc ? sc.note : '已自行調整參數。')}</div></div>
+      <div class="pside-b"><p class="plh">藥物作用切換</p>
+        <div class="chips">${DM.drugOrder.map(id => `<button type="button" class="chip" data-pd="${id}" aria-pressed="${st.drugs.includes(id)}">${poolShort[id]}</button>`).join('')}</div>
+        ${st.drugs.length ? `<ul class="taps">${st.drugs.map(id => { const d = DM.poolDrugs[id]; return `<li><b style="color:var(--drug)">${poolShort[id]}</b>：${esc(d.where)}（${esc(d.how)}）。${fmt(d.note)}</li>`; }).join('')}</ul>` : '<p class="note" style="margin:4px 0 0">選擇藥物，看它轉動哪一個水龍頭。</p>'}</div>
+      <details class="pside-b padv"><summary>進階：自己調參數</summary>${grp('in', '流入端')}${grp('out', '流出端')}${grp('ctl', '控制系統')}
+        <button type="button" class="btn small ghost" data-pa="resetp">參數回到此情境預設</button></details>`;
   }
   function vPool() {
     const st = poolState();
     return `<h1>Module 2　血糖動態水池模擬器</h1>
     <p class="alert"><b>定性的教學模型。</b>水位與流量都是無單位的示意值，公式只為了呈現方向與因果，不是人體血糖預測工具，也不是處方或劑量計算器；藥物效果的大小不代表真實療效比較。</p>
-    <div class="panel"><b>情境</b><div class="chips">${DM.poolScenarios.map(s => `<button type="button" class="chip" data-psc="${s.id}" aria-pressed="${st.sc === s.id}">${s.name}</button>`).join('')}</div>
-      <div class="seg" role="group" aria-label="進食狀態"><button type="button" data-pmeal="0" aria-pressed="${!st.meal}">空腹</button><button type="button" data-pmeal="1" aria-pressed="${st.meal}">進食中</button></div>
-      ${starBtn('pool', '血糖水池模擬器', '#pool')}</div>
-    <div class="grid2" style="margin-top:16px">
-      <div class="lsticky">
+    <p>${starBtn('pool', '血糖水池模擬器', '#pool')}</p>
+    <div class="pool2">
+      <div class="poolmain">
         <div class="fig" id="pool-fig"></div>
-        <div class="fig" id="pool-trace" style="margin-top:8px"></div>
-        <div class="row" style="margin-top:8px"><button type="button" class="btn small" data-pa="play">❚❚ 暫停</button><button type="button" class="btn small ghost" data-pa="step">逐步 ▶</button><button type="button" class="btn small ghost" data-pa="replay">↺ 重播</button><button type="button" class="btn small ghost" data-pa="from1">從正常水位開始</button></div>
-        <p id="pool-lv" aria-live="polite"></p>
-        <div id="pool-ro"></div>
+        <div class="poolstat">
+          <p id="pool-lv" class="poollv" aria-live="polite"></p>
+          <div class="fig" id="pool-trace"></div>
+          <div class="row"><button type="button" class="btn small" data-pa="play">❚❚ 暫停</button><button type="button" class="btn small ghost" data-pa="step">逐步 ▶</button><button type="button" class="btn small ghost" data-pa="replay">↺ 重播</button><button type="button" class="btn small ghost" data-pa="from1">從正常水位開始</button></div>
+          <div id="pool-ro"></div>
+          <div id="pool-def">${poolDefects()}</div>
+        </div>
       </div>
-      <div id="pool-side">${poolSide()}</div>
+      <aside class="poolside" id="pool-side" aria-label="模擬器設定">${poolSide()}</aside>
     </div>
-    <h2>試試看：用模擬器回答</h2>
-    <ol class="tries">
-      <li>「正常空腹」→「正常餐後」：哪些流入變大？哪些流出變大？肝臟的方向怎麼變？</li>
-      <li>「運動時」：肌肉流出變大，為什麼水位沒有掉下去？（看肝臟與控制系統）再加上基礎胰島素會怎樣？「正常空腹」加上 SU 呢？</li>
-      <li>「胰島素阻抗（代償期）」：把「胰島素分泌能力」拉回 1，代表 β 細胞失去代償，水位怎麼變？</li>
-      <li>「第二型糖尿病」只加 SGLT2i：尿糖流出變大，但肝臟流入發生什麼事？再加 metformin 呢？</li>
-      <li>「第二型糖尿病」加 metformin＋SGLT2i＋GLP-1 RA，切到「進食中」：還剩哪些病理問題？</li>
-    </ol>
     <p class="note">模型中刻意保留的生理：胰島素分泌隨水位上升（負回饋）、腸泌素只在進食時放大分泌、大腦用糖不靠胰島素、超過腎閾值才有尿糖、SGLT2i 引起代償性肝臟產糖。沒有放進模型的：體重變化、長期 β 細胞功能變化、心腎保護、個體差異。</p>
     ${doneBtn('pool')}`;
   }
@@ -679,9 +697,11 @@
       const nx = box.querySelector(`.lv[data-lv="${+lv.dataset.lv + 1}"]`); if (nx) nx.hidden = false; else box.insertAdjacentHTML('beforeend', '<p class="okbox" style="margin-top:8px">這條推理鏈完成了。試著不看畫面，從第一題一路講到最後一題。</p>');
       return;
     }
-    if (d.psc) { const sc = DM.poolScenarios.find(x => x.id === d.psc); S.pool = { sc: sc.id, meal: sc.meal, base: Object.assign({}, sc.p), drugs: poolState().drugs }; save('pool'); $$('[data-pmeal]').forEach(b => b.setAttribute('aria-pressed', b.dataset.pmeal === (sc.meal ? '1' : '0'))); refreshPool(); return; }
-    if (d.pmeal) { poolState().meal = d.pmeal === '1'; save('pool'); $$('[data-pmeal]').forEach(b => b.setAttribute('aria-pressed', b.dataset.pmeal === d.pmeal)); refreshPool(); return; }
-    if (d.pd) { const st = poolState(); st.drugs = st.drugs.includes(d.pd) ? st.drugs.filter(x => x !== d.pd) : st.drugs.concat(d.pd); save('pool'); refreshPool(); return; }
+    if (d.ptask !== undefined) { poolTask = poolTask === +d.ptask ? null : +d.ptask; poolStep = null; const side = $('#pool-side'); if (side) side.innerHTML = poolSide(); return; }
+    if (d.pstep !== undefined) { poolStep = +d.pstep; poolApply(poolTasks[poolTask].steps[poolStep][1]); refreshPool(true); if (matchMedia('(max-width:1180px)').matches) { const f = $('#pool-fig'); if (f) f.scrollIntoView({ behavior: DM.reduceMotion() ? 'auto' : 'smooth', block: 'start' }); } return; }
+    if (d.psc) { poolStep = null; const sc = DM.poolScenarios.find(x => x.id === d.psc); S.pool = { sc: sc.id, meal: sc.meal, base: Object.assign({}, sc.p), drugs: poolState().drugs }; save('pool'); $$('[data-pmeal]').forEach(b => b.setAttribute('aria-pressed', b.dataset.pmeal === (sc.meal ? '1' : '0'))); refreshPool(); return; }
+    if (d.pmeal) { poolStep = null; poolState().meal = d.pmeal === '1'; save('pool'); $$('[data-pmeal]').forEach(b => b.setAttribute('aria-pressed', b.dataset.pmeal === d.pmeal)); refreshPool(); return; }
+    if (d.pd) { poolStep = null; const st = poolState(); st.drugs = st.drugs.includes(d.pd) ? st.drugs.filter(x => x !== d.pd) : st.drugs.concat(d.pd); save('pool'); refreshPool(); return; }
     if (d.pa) {
       const a = poolAnim;
       if (d.pa === 'play') { if (a.playing) { stopPool(); poolDraw(); } else if (a.tr && a.i < a.tr.length - 1) { a.playing = true; let last = 0; const tick = ts => { if (!a.playing) return; if (ts - last > 33) { last = ts; a.i++; a.L = a.tr[Math.min(a.i, a.tr.length - 1)].L; poolDraw(); } if (a.i >= a.tr.length - 1) { a.playing = false; poolDraw(); return; } a.raf = requestAnimationFrame(tick); }; a.raf = requestAnimationFrame(tick); poolDraw(); } }
@@ -743,10 +763,10 @@
     }
     else if (d.evd) { evDrug = d.evd; rerender(); }
   });
-  function refreshPool() {
-    $$('[data-psc]').forEach(b => b.setAttribute('aria-pressed', b.dataset.psc === poolState().sc));
+  function refreshPool(fromStart) {
     const side = $('#pool-side'); if (side) side.innerHTML = poolSide();
-    poolStart(poolAnim.L);
+    const df = $('#pool-def'); if (df) df.innerHTML = poolDefects();
+    poolStart(fromStart ? 1 : poolAnim.L);
   }
   view.addEventListener('toggle', e => { const l = e.target.dataset && e.target.dataset.lesson; if (l) { if (e.target.open) openLessons.add(l); else openLessons.delete(l); } }, true);
   function markWrongCard(id) { if (id.startsWith('oct-') || id.startsWith('ch-') || id.startsWith('m1-')) markWrong(id); }
@@ -758,7 +778,8 @@
       const st = poolState(); st.base[e.target.dataset.pp] = +e.target.value; st.sc = 'custom'; save('pool');
       e.target.nextElementSibling.textContent = (+e.target.value).toFixed(2);
       $$('[data-psc]').forEach(b => b.setAttribute('aria-pressed', 'false'));
-      clearTimeout(DM.ppT); DM.ppT = setTimeout(() => { poolStart(poolAnim.L); const dl = $('.defects'); const tmp = document.createElement('div'); tmp.innerHTML = poolSide(); const nd = tmp.querySelector('.defects'); if (dl && nd) dl.outerHTML = nd.outerHTML; }, 120);
+      poolStep = null;
+      clearTimeout(DM.ppT); DM.ppT = setTimeout(() => { poolStart(poolAnim.L); const df = $('#pool-def'); if (df) df.innerHTML = poolDefects(); }, 120);
       return;
     }
     if (e.target.matches('[data-sim],[data-simmed]')) { S.sim = readSim(); save('sim'); $('#simres').innerHTML = simResult(S.sim); }

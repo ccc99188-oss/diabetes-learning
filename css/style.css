@@ -599,3 +599,19 @@ g.m1o:focus-visible .hit,g.m1o:hover .hit{stroke:var(--teal);stroke-width:2;stro
 .linkb:focus-visible{outline:2px solid var(--teal)}
 @media (max-width:900px){.o3qlv{grid-template-columns:1fr 1fr}}
 @media (max-width:480px){.o3qlv{grid-template-columns:1fr}.o3qg .seg{display:flex;width:100%}.o3qg .seg button{flex:1}}
+
+/* ---- Module 2：圖放大、右側設定欄固定 ---- */
+.pool2{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start;margin-top:10px}
+.poolside{position:sticky;top:72px;max-height:calc(100vh - 90px);overflow:auto;display:flex;flex-direction:column;gap:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.poolside .okbox{margin:8px 0 0;font-size:14px}
+.poolside .taps{font-size:14px;margin:8px 0 0;padding-left:1.1em}
+.plh{margin:0 0 6px;font-weight:700}
+.ptq{margin:8px 0 6px;font-size:14.5px}
+.padv>summary{cursor:pointer;font-weight:700;min-height:32px;display:flex;align-items:center}
+.poolstat{margin-top:10px}
+.poolstat .row{margin:8px 0}
+.poollv{margin:0 0 6px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lvtag{display:inline-block;padding:4px 12px;border-radius:999px;font-weight:700;font-size:17px;color:var(--c);border:2px solid var(--c);background:color-mix(in srgb,var(--c) 10%,transparent)}
+.lvd{font-size:14px;color:var(--muted)}
+#pool-trace .pz{font-size:12px}
+@media (max-width:1180px){.pool2{grid-template-columns:minmax(0,1fr)}.poolside{position:static;max-height:none;order:-1}}

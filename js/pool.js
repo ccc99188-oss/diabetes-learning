@@ -233,10 +233,10 @@ window.DM = window.DM || {};
 
   /* 時間軌跡小圖 */
   DM.poolTrace = function (tr, upto) {
-    const W = 640, H = 120, n = tr.length;
+    const W = 640, H = 150, n = tr.length;
     const xy = (i, v) => [(i / (n - 1) * (W - 20) + 10).toFixed(1), (H - 10 - Math.min(v, LMAX) / LMAX * (H - 20)).toFixed(1)];
     const pts = tr.slice(0, upto + 1).map((t, i) => xy(i, t.L).join(',')).join(' ');
-    const band = (a, b, col) => `<rect x="10" y="${xy(0, b)[1]}" width="${W - 20}" height="${xy(0, a)[1] - xy(0, b)[1]}" fill="${col}" opacity=".08"/>`;
-    return `<svg viewBox="0 0 ${W} ${H}" class="trace" role="img" aria-label="水位隨時間變化（示意）">${band(0.55, 1.25, 'var(--teal)')}${band(1.5, LMAX, 'var(--path)')}<polyline points="${pts}" fill="none" stroke="var(--navy)" stroke-width="2.5"/><text x="14" y="16" class="pz">水位隨時間（示意時間軸）</text></svg>`;
+    const band = (a, b, col, lab) => { const y1 = +xy(0, b)[1], y0 = +xy(0, a)[1]; return `<rect x="10" y="${y1}" width="${W - 20}" height="${y0 - y1}" fill="${col}" opacity=".13"/><text x="${W - 14}" y="${((y0 + y1) / 2 + 4).toFixed(1)}" text-anchor="end" class="pz" fill="${col}" font-weight="700">${lab}</text>`; };
+    return `<svg viewBox="0 0 ${W} ${H}" class="trace" role="img" aria-label="水位隨時間變化（示意）">${band(0, 0.55, '#c47f00', '低')}${band(0.55, 1.25, '#2d7f86', '正常')}${band(1.25, 1.5, '#b0841a', '偏高')}${band(1.5, LMAX, '#d4503f', '高')}<polyline points="${pts}" fill="none" stroke="var(--navy)" stroke-width="2.5"/><text x="14" y="16" class="pz">水位隨時間（示意時間軸）</text></svg>`;
   };
 })();
