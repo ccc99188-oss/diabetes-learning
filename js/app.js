@@ -319,41 +319,9 @@
     ${doneBtn('pool')}`;
   }
 
-  /* ---------- Module 2 八重奏 ---------- */
+  /* ---------- Module 3 八重奏：畫面在 js/octet.js（DM.o3.page） ---------- */
   let octSel = 'beta', octState = 'dp', octDrug = null;
   const octDrugOf = o => (octDrug && o.drugs.includes(octDrug)) ? octDrug : (o.drugs.find(id => (DM.drugById[id].cover[o.id] || [0])[0] === 2) || o.drugs[0]);
-  function vOctet() {
-    const o = DM.octetById[octSel], org = DM.organById[octSel];
-    const sec = (title, obj, cls) => { const t = pick(obj); return t ? `<div class="${cls || ''}"><b>${title}</b><p style="margin:4px 0 0">${fmt(t)}</p></div>` : ''; };
-    return `<h1>Module 3　第二型糖尿病八重奏</h1>
-    <p class="lede">${fmt('DeFronzo 2009 年 Banting Lecture 提出 Ominous Octet：第二型糖尿病至少由八個器官／細胞的缺陷共同造成。[[g:banting]]')}</p>
-    <p class="lede" style="margin-top:-8px">記憶口訣「<b>三少五多</b>」——三少：胰島素分泌、肌肉攝糖、腸泌素效應；五多：升糖素、肝臟產糖、脂肪分解、腎臟再吸收、腦部食慾失調。</p>
-    <div class="chips" role="group" aria-label="選擇器官">${DM.octet.map(x => organChip(x.id, x.id === octSel, 'data-oct')).join('')}</div>
-    <div class="row"><div class="seg" role="group" aria-label="狀態"><button type="button" data-octstate="df" aria-pressed="${octState === 'df'}">空腹</button><button type="button" data-octstate="dp" aria-pressed="${octState === 'dp'}">餐後</button></div><span class="note">同一張構圖、三個階段：正常 → 第二型糖尿病（珊瑚紅＝異常、數字＝八重奏編號）→ 藥物介入（靛藍＝藥物改變的流向）</span></div>
-    ${(() => { const dg = octDrugOf(o); return `<div class="row" style="margin-top:8px"><b style="font-size:14px">第三格的藥物：</b><div class="chips">${o.drugs.map(id => `<button type="button" class="chip drugc" data-octdrug="${id}" aria-pressed="${id === dg}">${esc(DM.drugById[id].abbr)}</button>`).join('')}</div></div>
-    <div class="compare3" style="margin:10px 0">
-      <div class="fig stage-n" style="padding:0"><p class="stg"><span class="stn">1</span>正常生理</p>${DM.bodyMap({ state: octState === 'df' ? 'nf' : 'pf', sel: octSel, id: 'on' })}</div>
-      <div class="fig stage-p" style="padding:0"><p class="stg"><span class="stn">2</span>第二型糖尿病</p>${DM.bodyMap({ state: octState, sel: octSel, bad: DM.octet.map(x => x.id), octet: true, id: 'od' })}</div>
-      <div class="fig stage-d" style="padding:0"><p class="stg"><span class="stn">3</span>藥物介入：${esc(DM.drugById[dg].abbr)}</p>${DM.bodyMap({ state: octState, sel: octSel, drugs: [dg], bad: Object.keys(DM.drugById[dg].cover).filter(k => DM.drugById[dg].cover[k][0] === 2), id: 'ox' })}</div>
-    </div>`; })()}
-    ${flowLegend(true)}
-    <section class="panel" style="border-top:5px solid ${org.color}">
-      <div class="row" style="justify-content:space-between"><h2 style="margin:0">${o.n}. ${o.title}</h2>${starBtn('oct-' + o.id, '八重奏：' + o.title, '#octet-' + o.id)}</div>
-      ${(() => { const l = DM.lessonById[DM.lessonOfOctet[o.id]]; return `<div class="panel" style="margin-top:12px;background:var(--bg)"><b>先回到正常生理</b>：${esc(l.oneLine)}　<a href="#learn-${l.id}">完整概念課（12 步）→</a>${stageStrip(l.stages)}</div>`; })()}
-      <div class="compare" style="margin-top:12px">${sec('正常生理', o.normal, 'st-n')}${sec('糖尿病時的異常', o.defect, 'st-p')}</div>
-      <div style="margin-top:12px">${sec('如何導致高血糖', o.toHyper)}${atLeast('stu') ? sec('與其他器官的交互影響', o.links) : ''}${sec('臨床表現', o.clinical)}</div>
-      <div class="drugbox"><b>可介入的藥物</b><div class="chips">${o.drugs.map(id => { const c = DM.drugById[id].cover[o.id]; return `<a class="chip" href="#drug-${id}" style="text-decoration:none;color:var(--drug);border-color:var(--drug)">${esc(DM.drugById[id].name)}${c ? `<span class="ev ${DM.evidenceTypes[c[1]].cls}">${c[0] === 2 ? '主要' : '次要'}・${DM.evidenceTypes[c[1]].name}</span>` : ''}</a>`; }).join('')}</div></div>
-      <b>必須記住的核心觀念</b><ul class="core">${o.core.filter((c, i) => S.mode !== 'lay' || i === 0).map(c => `<li>${fmt(c)}</li>`).join('')}</ul>
-      ${recallBox('oct-' + o.id, o.recall)}
-    </section>
-    <h2>惡性循環</h2>
-    <div class="cyc">${DM.cycle.map((c, i) => `<span class="n">${c.from}</span><span class="a">→</span>${i === DM.cycle.length - 1 ? `<span class="n">${c.to}</span>` : ''}`).join('')}</div>
-    <p>${DM.cycle.map(c => `${c.from} → ${c.to}：${c.note}`).join('；')}。</p>
-    <p class="note">${DM.cycle2}</p>
-    <h2>八個缺陷一覽</h2>
-    <div class="tbl"><table class="stack"><thead><tr><th>#</th><th>缺陷</th><th>方向</th><th>主要可介入藥物</th></tr></thead><tbody>${DM.octet.map(x => `<tr><td>${x.n}</td><td><a href="#octet-${x.id}">${x.title}</a></td><td>${['beta', 'muscle', 'gut'].includes(x.id) ? '少' : '多'}</td><td>${x.drugs.filter(id => (DM.drugById[id].cover[x.id] || [0])[0] === 2).map(id => DM.drugById[id].abbr).join('、')}</td></tr>`).join('')}</tbody></table></div>
-    ${doneBtn('octet')}`;
-  }
   function recallBox(id, r) {
     return `<div class="recall" data-recall="${id}"><b>主動回憶</b><p style="margin:4px 0">${fmt(r.q)}</p>
       <button type="button" class="btn small ghost" data-reveal>先想一想，再顯示答案</button>
@@ -552,7 +520,8 @@
       const qs = S.wrong.map(id => DM.quiz.find(q => q.id === id)).filter(Boolean);
       const rc = S.wrong.filter(id => id.startsWith('oct-')).map(id => DM.octetById[id.slice(4)]).filter(Boolean);
       const cl = S.wrong.filter(id => id.startsWith('ch-')).map(id => { const k = id.lastIndexOf('-'); const ch = DM.chainById[id.slice(0, k)]; return ch ? { ch, i: +id.slice(k + 1), id } : null; }).filter(x => x && x.ch.levels[x.i]);
-      body = (qs.length || rc.length || cl.length) ? `<p class="note">再答對一次就會從錯題中移除。</p>${qs.map(quizItem).join('')}${rc.map(o => recallBox('oct-' + o.id, o.recall)).join('')}${cl.map(x => { const l = x.ch.levels[x.i]; return recallBox(x.id, { q: `［推理鏈：${x.ch.title}・${l.lv}］${l.q}`, a: l.a + '　錯題解析：' + l.why }); }).join('')}` : '<p class="okbox">目前沒有錯題。</p>';
+      const o3w = S.wrong.filter(id => id.startsWith('o3-')).length;
+      body = (o3w ? `<p class="okbox">Module 3 八重奏有 ${o3w} 題錯題：<a href="#octet">到八重奏「記憶與臨床推理 → 錯題復習」練習</a></p>` : '') + ((qs.length || rc.length || cl.length) ? `<p class="note">再答對一次就會從錯題中移除。</p>${qs.map(quizItem).join('')}${rc.map(o => recallBox('oct-' + o.id, o.recall)).join('')}${cl.map(x => { const l = x.ch.levels[x.i]; return recallBox(x.id, { q: `［推理鏈：${x.ch.title}・${l.lv}］${l.q}`, a: l.a + '　錯題解析：' + l.why }); }).join('')}` : (o3w ? '' : '<p class="okbox">目前沒有錯題。</p>'));
     } else if (revTab === 'bm') {
       body = S.bm.length ? `<ul>${S.bm.map(b => `<li><a href="${esc(b.hash)}">${esc(b.title)}</a> <button type="button" class="star" data-bm="${esc(b.key)}" data-bt="${esc(b.title)}" data-bh="${esc(b.hash)}" aria-pressed="true">移除</button></li>`).join('')}</ul>` : '<p class="note">在各頁按「加入書籤」，會出現在這裡。</p>';
     } else {
@@ -595,7 +564,7 @@
     let html;
     if (h !== 'pool' && !h.startsWith('pool-')) stopPool();
     let after = null;
-    if (h.startsWith('octet-') && DM.octetById[h.slice(6)]) { octSel = h.slice(6); html = vOctet(); }
+    if (h.startsWith('octet-') && DM.octetById[h.slice(6)]) { octSel = h.slice(6); DM.o3.select(octSel); html = DM.o3.page(); after = () => DM.o3.after(true); }
     else if (h.startsWith('learn-') && DM.lessonById[h.slice(6)]) { openLessons.add(h.slice(6)); html = vPhys(); after = () => { const el = $('#L-' + h.slice(6)); if (el) el.scrollIntoView({ block: 'start' }); }; }
     else if (h === 'pool' || h.startsWith('pool-')) {
       const k = h.slice(5);
@@ -604,7 +573,7 @@
       html = vPool(); after = () => poolStart(poolAnim.L != null ? poolAnim.L : 1);
     }
     else if (h.startsWith('drug-')) html = vDrug(h.slice(5));
-    else html = ({ home: vHome, physiology: vPhys, pool: vPool, octet: vOctet, drugs: vDrugs, combo: vCombo, sim: vSim, review: vReview, evidence: vEvidence }[h] || vHome)();
+    else html = ({ home: vHome, physiology: vPhys, pool: vPool, octet: () => DM.o3.page(), drugs: vDrugs, combo: vCombo, sim: vSim, review: vReview, evidence: vEvidence }[h] || vHome)();
     view.innerHTML = html;
     renderNav(h);
     if (after) after();
@@ -770,6 +739,7 @@
       if (fig.dataset.fb || !fig.querySelector('svg') || fig.closest('.figbar')) return;
       if (!fig.querySelector('svg.art, svg.molfig, .stepfig svg') && !fig.closest('.stepfig')) return;
       fig.dataset.fb = '1';
+      if (!fig.parentElement.classList.contains('figwrap')) { const w = document.createElement('div'); w.className = 'figwrap'; fig.parentNode.insertBefore(w, fig); w.appendChild(fig); }
       fig.insertAdjacentHTML('beforebegin', `<div class="figbar" role="toolbar" aria-label="圖解工具">
         <button type="button" class="fbb" data-fb="lab" aria-pressed="false" title="隱藏文字標籤，用來自我測驗">隱藏標籤</button>
         <button type="button" class="fbb" data-fb="pause" aria-pressed="false" title="暫停／繼續動畫">❚❚ 暫停動畫</button>
@@ -796,6 +766,7 @@
     }
   });
 
+  DM.ui = { fmt, pick, esc, S, save, markWrong, clearWrong, starBtn, recallBox, doneBtn, atLeast, rerender: () => rerender() };
   setMode(S.mode);
   route();
   enhanceFigs();
