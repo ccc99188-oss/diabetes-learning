@@ -662,7 +662,7 @@
       <p class="note">● 主要作用　○ 次要或間接作用。這張圖只回答「作用在哪裡」；機轉互補不代表療效相加。各藥的詳細藥理、禁忌、副作用與臨床試驗，請到 <a href="#drugs">Module 4 藥物機轉</a>；選定某一項缺陷後，3.4 的「④ 藥物介入」分頁有一句話說明。</p>`;
     const self = ['不看任何資料，說出三重奏的三個角色，以及為什麼「胰島素阻抗」之外還需要「β 細胞無法代償」才會高血糖。', '說明脂肪細胞為什麼是四重奏的「第四位」：FFA 分別對肝、肌、β 細胞做了什麼？', '說出八重奏多出的四項，並各用一句話說明它如何造成或維持高血糖。', '用「糖毒性」解釋：為什麼高血糖本身會讓高血糖更難控制？', '解釋為什麼 SGLT2i 與 GLP-1 RA 在機轉上互補（提示：升糖素與肝臟產糖的代償）。'];
     return `<h1>Module 3　第二型糖尿病八重奏</h1>
-      <p class="lede">${ui().fmt('這一章回答：<b>第二型糖尿病患者的血糖調控系統為什麼失常？</b>從三個臨床問題出發，沿著模型的擴展（三重奏 → 四重奏 → 八重奏）深入到分子機轉與器官間的惡性循環。理論基礎是 DeFronzo 2009 年 Banting Lecture〈From the triumvirate to the ominous octet〉。[[g:banting]]')}</p>
+      <p class="lede">${ui().fmt('這一章回答：第二型糖尿病患者的血糖調控系統為什麼失常？從三個臨床問題出發，沿著模型的擴展（三重奏 → 四重奏 → 八重奏）深入到分子機轉與器官間的惡性循環。理論基礎是 DeFronzo 2009 年 Banting Lecture〈From the triumvirate to the ominous octet〉。[[g:banting]]')}</p>
       <nav class="o3nav" aria-label="本章段落">${navs.map(n => `<button type="button" class="chip" data-o3="go" data-o3v="${n[0]}">${n[1]}</button>`).join('')}</nav>
       ${sec('開場', 'o3-s0', '三個臨床問題', s0)}
       ${sec('3.1–3.3', 'o3-s2', '三重奏 → 四重奏 → 八重奏', `<div id="o3-main">${mainInner()}</div>`, '模型如何一步步擴展？切換上方階段，看每一步多解釋了什麼（這是理論發展的順序，不是病人發病的順序）。')}
