@@ -110,34 +110,125 @@ window.DM = window.DM || {};
     return list.map(([k, t]) => ({ k, t, fixed: fixed.has(k) || (k === 'sens' && fixed.has('sens')) }));
   };
 
-  /* ---------- SVG：水池 ---------- */
+  /* ---------- SVG：血糖動態平衡系統圖（醫學插畫版） ----------
+     中央＝循環血液（血管環＋血糖量尺），左＝流入器官，右＝流出器官，上＝胰島；
+     閥門＝受荷爾蒙調控的環節（青綠＝胰島素、紫＝升糖素、灰＝不受胰島素調控、藍＝腎臟回收）。 */
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const LMAX = 3;
+  const G = { y0: 200, h: 118 };
+  const gy = v => G.y0 + G.h - Math.min(v, LMAX) / LMAX * G.h;
+  const PIPES = {
+    gut: { d: 'M138,135 C205,135 228,192 272,214', side: 'in' },
+    liverOut: { d: 'M140,262 L264,262', side: 'in' },
+    kid: { d: 'M124,384 C205,384 228,330 274,316', side: 'in' },
+    brain: { d: 'M424,198 C470,150 520,100 588,100', side: 'out' },
+    muscle: { d: 'M450,236 C500,210 540,195 600,195', side: 'out' },
+    fat: { d: 'M456,280 C510,286 545,292 598,292', side: 'out' },
+    store: { d: 'M440,322 C495,352 540,372 606,372', side: 'out' },
+    urine: { d: 'M398,354 C445,412 520,440 610,440', side: 'out' }
+  };
+  const wOf = v => (2 + Math.min(v, 3.5) * 4.2).toFixed(1);
+  const levelName = L => L < 0.55 ? ['低', '#c47f00'] : L < 1.25 ? ['正常範圍', '#2d7f86'] : L < 1.5 ? ['偏高', '#b0841a'] : ['高', '#d4503f'];
+  function valve(x, y, col, kind, k, tip) {
+    const sym = kind === 'inh' ? `<path d="M${x - 4},${y - 3.5} H${x + 4} M${x},${y - 3.5} V${y + 4}" stroke="${col}" stroke-width="2.2" stroke-linecap="round"/>` : kind === 'none' ? `<path d="M${x - 3.5},${y} H${x + 3.5}" stroke="${col}" stroke-width="2.2" stroke-linecap="round"/>` : `<path d="M${x - 3},${y - 4} L${x + 3.5},${y} L${x - 3},${y + 4}" stroke="${col}" stroke-width="2.2" fill="none" stroke-linejoin="round"/>`;
+    return `<g class="valve" data-info="${esc(tip)}"><title>${esc(tip)}</title><circle cx="${x}" cy="${y}" r="10" fill="var(--bg)" stroke="${col}" stroke-width="2.4"/><circle class="vfill" data-vk="${k}" cx="${x}" cy="${y}" r="8" fill="${col}" opacity=".15"/>${sym}</g>`;
+  }
+
+  /* 病理（珊瑚色「!」）與藥物作用點（靛藍「藥」）標記位置 */
+  const SITE = { gut: [118, 104], liver: [126, 232], kgng: [112, 352], islet: [420, 40], muscle: [666, 168], fat: [676, 264], store: [676, 350], reab: [586, 420] };
+  const DEF_SITE = { sens: ['muscle', 'fat'], beta: ['islet'], gcg: ['islet'], inc: ['islet'], liver: ['liver'], kgng: ['kgng'], reab: ['reab'], muscle: ['muscle'] };
+  const DRUG_SITE = { metformin: ['liver'], sglt2i: ['reab'], glp1ra: ['islet', 'gut'], tirzepatide: ['islet', 'gut'], dpp4i: ['islet'], su: ['islet'], glinide: ['islet'], insulin: ['islet'], tzd: ['muscle', 'fat'], agi: ['gut'] };
+  function poolMarks(st) {
+    if (!st) return '';
+    const def = {}, drg = {};
+    DM.poolDefects(st).forEach(d => (DEF_SITE[d.k] || []).forEach(s => { (def[s] = def[s] || []).push(d); }));
+    st.drugs.forEach(id => (DRUG_SITE[id] || []).forEach(s => { (drg[s] = drg[s] || []).push((DM.drugById && DM.drugById[id] && DM.drugById[id].abbr) || id); }));
+    let o = '';
+    Object.keys(SITE).forEach(k => {
+      const [x, y] = SITE[k];
+      if (def[k]) {
+        const allFixed = def[k].every(d => d.fixed);
+        const tip = '病理環節：' + def[k].map(d => d.t + (d.fixed ? '（已有藥物介入）' : '')).join('；');
+        o += `<g class="mk mk-path" data-info="${esc(tip)}"><title>${esc(tip)}</title><circle cx="${x}" cy="${y}" r="8.5" fill="${allFixed ? 'var(--bg)' : 'var(--path)'}" stroke="var(--path)" stroke-width="2" ${allFixed ? 'stroke-dasharray="3 2"' : ''}/><text x="${x}" y="${y + 4}" text-anchor="middle" font-size="12" font-weight="800" fill="${allFixed ? 'var(--path)' : '#fff'}">!</text></g>`;
+      }
+      if (drg[k]) {
+        const dx = def[k] ? x + 22 : x, tip = '藥物作用點：' + drg[k].join('、');
+        o += `<g class="mk mk-drug" data-info="${esc(tip)}"><title>${esc(tip)}</title><rect x="${dx - 10}" y="${y - 9}" width="20" height="18" rx="5" fill="var(--drug)"/><text x="${dx}" y="${y + 4.5}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">藥</text></g>`;
+      }
+    });
+    return `<g class="marks">${o}</g>`;
+  }
   DM.poolSvg = function (L, f, opt) {
     opt = opt || {};
-    const tank = { x: 250, y: 70, w: 140, h: 270 };
-    const ly = v => tank.y + tank.h - Math.min(v, LMAX) / LMAX * tank.h;
-    const oc = id => DM.organById[id].color;
-    const wOf = v => (2.5 + Math.min(v, 3.5) * 4.5).toFixed(1);
-    const ins = [['gut', '腸道吸收', f.gut, oc('gut'), 110], ['liver', '肝臟產糖', f.liverOut, oc('liver'), 200], ['kidney', '腎臟產糖', f.kid, oc('kidney'), 290]];
-    const outs = [['brain', '大腦', f.brain, oc('brain'), 96], ['muscle', '肌肉', f.muscle, oc('muscle'), 152], ['fat', '脂肪', f.fat, oc('fat'), 208], ['liver', '肝臟儲存', f.store, oc('liver'), 264], ['kidney', '尿糖', f.urine, 'var(--teal)', 320]];
-    const pipeIn = ins.map(([id, t, v, c, y]) => `<g><rect x="20" y="${y - 20}" width="120" height="40" rx="10" fill="${c}" fill-opacity=".14" stroke="${c}"/><text x="80" y="${y + 5}" text-anchor="middle" class="pl">${t}</text>${v > 0.02 ? `<path d="M140,${y} H${tank.x}" stroke="var(--teal)" stroke-width="${wOf(v)}" class="pf${opt.paused ? ' paused' : ''}" marker-end="url(#pm)"/>` : `<path d="M140,${y} H${tank.x}" stroke="var(--line)" stroke-width="2" stroke-dasharray="3 4"/>`}</g>`).join('');
-    const pipeOut = outs.map(([id, t, v, c, y]) => `<g><rect x="${tank.x + tank.w + 100}" y="${y - 19}" width="110" height="38" rx="10" fill="${c}" fill-opacity=".14" stroke="${c}"/><text x="${tank.x + tank.w + 155}" y="${y + 5}" text-anchor="middle" class="pl">${t}</text>${v > 0.02 ? `<path d="M${tank.x + tank.w},${y} H${tank.x + tank.w + 96}" stroke="var(--teal)" stroke-width="${wOf(v)}" class="pf${opt.paused ? ' paused' : ''}" marker-end="url(#pm)"/>` : `<path d="M${tank.x + tank.w},${y} H${tank.x + tank.w + 96}" stroke="var(--line)" stroke-width="2" stroke-dasharray="3 4"/>`}</g>`).join('');
-    const zone = (a, b, col, t) => `<rect x="${tank.x + 3}" y="${ly(b)}" width="6" height="${ly(a) - ly(b)}" fill="${col}" opacity=".85"/><text x="${tank.x + 14}" y="${(ly(a) + ly(b)) / 2 + 4}" class="pz">${t}</text>`;
-    const wcol = L < 0.55 ? 'var(--warn)' : L > 1.5 ? 'var(--path)' : 'var(--teal)';
-    const bar = (x, lbl, v, col) => `<g><text x="${x}" y="22" class="pz" text-anchor="middle">${lbl}</text><rect x="${x - 40}" y="30" width="80" height="10" rx="5" fill="var(--line)"/><rect x="${x - 40}" y="30" width="${Math.min(80, v / 2.5 * 80).toFixed(1)}" height="10" rx="5" fill="${col}"/></g>`;
-    return `<svg class="poolsvg" viewBox="0 0 640 370" role="img" aria-label="血糖動態水池示意圖：水位 ${L.toFixed(2)}（示意單位）">
-      <defs><marker id="pm" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10z" fill="var(--teal)"/></marker></defs>
-      ${bar(200, '胰島素（作用）', f.insEff, '#c48a1c')}${bar(320, '升糖素', f.gcgEff * 1.6, '#b8643a')}${bar(440, '腸泌素放大', (f.amp - 1) * 1.2, '#4f8463')}
-      <text x="80" y="66" text-anchor="middle" class="ph">流入</text><text x="${tank.x + tank.w + 155}" y="66" text-anchor="middle" class="ph">流出</text>
-      <rect x="${tank.x}" y="${tank.y}" width="${tank.w}" height="${tank.h}" rx="6" fill="var(--panel)" stroke="var(--navy)" stroke-width="2"/>
-      <rect x="${tank.x + 2}" y="${ly(L)}" width="${tank.w - 4}" height="${tank.y + tank.h - ly(L) - 2}" fill="${wcol}" fill-opacity=".28"/>
-      <path d="M${tank.x + 2},${ly(L)} h${tank.w - 4}" stroke="${wcol}" stroke-width="3"/>
-      ${zone(0, 0.55, 'var(--warn)', '低')}${zone(0.55, 1.25, 'var(--teal)', '正常')}${zone(1.25, 1.5, '#c9a227', '偏高')}${zone(1.5, LMAX, 'var(--path)', '高')}
-      <path d="M${tank.x},${ly(f.T)} h${tank.w}" stroke="var(--teal)" stroke-dasharray="6 4" stroke-width="1.5"/><text x="${tank.x + tank.w - 4}" y="${ly(f.T) - 4}" text-anchor="end" class="pz">腎閾值</text>
-      <text x="${tank.x + tank.w / 2}" y="${tank.y + tank.h + 22}" text-anchor="middle" class="ph">血糖水位（示意）</text>
-      ${pipeIn}${pipeOut}
+    const p = 'pl' + (opt.id || 'x');
+    const A = DM.art, C = DM.C;
+    const pfin = opt.final || f;
+    const pipe = (k, v) => {
+      const P = PIPES[k];
+      const n = Math.min(6, Math.round(pfin[k] * 1.6));
+      const dur = Math.max(1.6, 4.2 - pfin[k] * 0.9);
+      return `<g class="pipe"><path d="${P.d}" stroke="#f3e6c4" stroke-width="${(+wOf(3.5) + 4).toFixed(1)}" fill="none" stroke-linecap="round" opacity=".55"/>
+        <path id="${p}-p-${k}" data-k="${k}" class="pw" d="${P.d}" stroke="${C.glucose}" stroke-width="${wOf(v)}" fill="none" stroke-linecap="round" marker-end="url(#${p}-a-glc)" opacity="${v > 0.02 ? .9 : .15}"/>
+        ${v > 0.02 || pfin[k] > 0.02 ? A.particles(p, `${p}-p-${k}`, n, dur) : ''}</g>`;
+    };
+    const lab = (x, y, t, sub, anchor) => `<text class="pl" x="${x}" y="${y}" text-anchor="${anchor || 'middle'}">${t}</text>${sub ? `<text class="ps" x="${x}" y="${y + 14}" text-anchor="${anchor || 'middle'}">${sub}</text>` : ''}`;
+    const [ln, lc] = levelName(L);
+    const bar = (y, t, k, v, col) => `<g><text class="ps" x="440" y="${y + 9}">${t}</text><rect x="506" y="${y}" width="90" height="10" rx="5" fill="var(--line)"/><rect data-bk="${k}" x="506" y="${y}" width="${Math.min(90, v * 36).toFixed(1)}" height="10" rx="5" fill="${col}"/></g>`;
+    const ringPath = `M360,${265 - 80} a80,80 0 1,1 -0.1,0`;
+    return `<svg class="poolsvg art" viewBox="0 0 720 548" role="img" aria-label="血糖動態平衡系統圖：水位 ${ln}（示意）">${A.defs(p)}
+      <g class="panc">${A.pancreas(p, 296, 64, .46)}${A.islet(p, 382, 56, .68)}<path d="M330,62 L360,52" stroke="#c9b48a" stroke-dasharray="3 3"/>${lab(382, 104, '胰島', 'β 細胞：胰島素｜α 細胞：升糖素')}</g>
+      ${bar(26, '胰島素作用', 'ins', f.insEff, C.insulin)}${bar(46, '升糖素作用', 'gcg', f.gcgEff * 1.6, C.glucagon)}${bar(66, '腸泌素放大', 'inc', (f.amp - 1) * 1.4, C.incretin)}
+      <text class="ph" x="88" y="70" text-anchor="middle">流入</text><text class="ph" x="668" y="40" text-anchor="middle">流出</text>
+      ${A.gut(p, 84, 136, .56)}${lab(84, 172, '小腸吸收', '只在進食時')}
+      ${A.liver(p, 84, 262, .56)}${lab(84, 300, '肝臟產糖', '肝醣分解＋糖質新生')}
+      ${A.kidney(p, 84, 380, .5, { ureter: false })}${lab(84, 418, '腎臟產糖', '糖質新生')}
+      ${A.brain(p, 640, 98, .5)}${lab(640, 136, '大腦', '不靠胰島素')}
+      ${A.muscle(p, 640, 194, .44)}${lab(640, 240, '骨骼肌', '')}
+      ${A.fat(p, 640, 290, .6)}${lab(640, 324, '脂肪', '')}
+      ${A.liver(p, 642, 372, .34, { glycogen: true })}${lab(642, 398, '肝臟儲存', '肝醣')}
+      ${A.bladder(p, 640, 440, .7)}${lab(640, 468, '尿糖', '超過腎閾值')}
+      ${Object.keys(PIPES).map(k => pipe(k, f[k])).join('')}
+      <g class="vessel"><circle cx="360" cy="265" r="98" fill="url(#${p}-vessel)" stroke="#c9534a" stroke-width="5" filter="url(#${p}-sh)"/><circle cx="360" cy="265" r="80" fill="none" stroke="#efb8b0" stroke-width="12" opacity=".55"/>
+        <path id="${p}-ring" d="${ringPath}" fill="none"/>${A.particles(p, p + '-ring', Math.max(2, Math.min(9, Math.round(L * 3))), 7)}
+        <text class="hubt" x="360" y="156" text-anchor="middle">循環血液</text>
+        <rect x="343" y="${G.y0}" width="34" height="${G.h}" rx="17" fill="var(--bg)" stroke="#9aa9b6" stroke-width="1.5"/>
+        <clipPath id="${p}-gclip"><rect x="343" y="${G.y0}" width="34" height="${G.h}" rx="17"/></clipPath>
+        <rect class="glev" clip-path="url(#${p}-gclip)" x="343" y="${gy(L).toFixed(1)}" width="34" height="${(G.y0 + G.h - gy(L)).toFixed(1)}" fill="url(#${p}-glc)" opacity=".85"/>
+        ${[[0, .55, '#c47f00'], [.55, 1.25, C.normal], [1.25, 1.5, '#c9a227'], [1.5, LMAX, C.path]].map(z => `<rect x="335" y="${gy(z[1]).toFixed(1)}" width="5" height="${(gy(z[0]) - gy(z[1])).toFixed(1)}" fill="${z[2]}"/>`).join('')}
+        <path class="thr" d="M340,${gy(f.T).toFixed(1)} h44" stroke="${C.normal}" stroke-dasharray="4 3" stroke-width="1.6"/><text class="ps thrt" x="388" y="${(gy(f.T) + 4).toFixed(1)}">腎閾值</text>
+        <text class="lvt" x="360" y="335" text-anchor="middle" fill="${lc}">${ln}</text></g>
+      ${valve(178, 262, C.insulin, 'inh', 'insH', '胰島素抑制肝臟產糖（T 形＝抑制）')}${valve(208, 262, C.glucagon, 'act', 'gcgH', '升糖素促進肝臟產糖（箭頭＝活化）')}
+      ${valve(166, 384, C.insulin, 'inh', 'insK', '胰島素抑制腎臟產糖')}
+      ${valve(560, 100, '#8796a5', 'none', 'none', '大腦用糖幾乎不受胰島素調控')}
+      ${valve(562, 195, C.insulin, 'act', 'insM', '胰島素使肌肉 GLUT4 移位、攝取增加（運動可不靠胰島素）')}
+      ${valve(562, 292, C.insulin, 'act', 'insF', '胰島素促進脂肪攝取葡萄糖')}
+      ${valve(562, 372, C.insulin, 'act', 'insS', '胰島素促進肝臟攝取並合成肝醣')}
+      ${valve(562, 440, '#3f6e9e', 'act', 'urine', '腎臟回收（SGLT2）決定腎閾值；超過才有尿糖')}
+      <g class="lgd" transform="translate(12,496)"><circle cx="6" cy="0" r="4" fill="${C.glucose}"/><text class="ps" x="14" y="4">葡萄糖（粒子＝流向）</text>
+        <path d="M150,0 h22" stroke="${C.glucose}" stroke-width="5" stroke-linecap="round"/><text class="ps" x="178" y="4">管線越粗＝流量越大</text>
+        ${valve(310, 0, C.insulin, 'act', 'lg', '圖例：箭頭＝促進')}<text class="ps" x="324" y="4">箭頭＝促進</text>
+        ${valve(404, 0, C.insulin, 'inh', 'lg', '圖例：T 形＝抑制')}<text class="ps" x="418" y="4">T 形＝抑制</text>
+        ${valve(498, 0, '#8796a5', 'none', 'lg', '圖例：不受胰島素調控')}<text class="ps" x="512" y="4">不受胰島素調控</text>
+        <rect x="610" y="-5" width="10" height="10" rx="2" fill="${C.insulin}"/><text class="ps" x="624" y="4">胰島素</text>
+        <rect x="610" y="9" width="10" height="10" rx="2" fill="${C.glucagon}"/><text class="ps" x="624" y="18">升糖素</text></g>
+      ${opt.st ? poolMarks(opt.st) : ''}
+      <g class="lgd" transform="translate(12,518)"><circle cx="6" cy="0" r="7" fill="var(--path)"/><text x="6" y="4" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">!</text><text class="ps" x="18" y="4">病理環節（虛線＝已有藥物介入）</text>
+        <rect x="226" y="-8" width="16" height="16" rx="4" fill="var(--drug)"/><text x="234" y="4" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">藥</text><text class="ps" x="248" y="4">藥物作用點</text></g>
+      <text class="ps" x="12" y="542">示意圖：管線粗細與粒子數代表概念上的相對流量，不是測量值；器官大小非實際比例。</text>
     </svg>`;
+  };
+  /* 動畫期間只更新會變的屬性，粒子動畫不中斷 */
+  DM.poolUpdate = function (svg, L, f) {
+    if (!svg) return;
+    svg.querySelectorAll('.pw').forEach(el => { const v = f[el.dataset.k]; el.setAttribute('stroke-width', wOf(v)); el.setAttribute('opacity', v > 0.02 ? .9 : .15); });
+    const set = (k, v) => { const el = svg.querySelector(`[data-bk="${k}"]`); if (el) el.setAttribute('width', Math.min(90, v * 36).toFixed(1)); };
+    set('ins', f.insEff); set('gcg', f.gcgEff * 1.6); set('inc', (f.amp - 1) * 1.4);
+    const vf = { insH: f.insEff, insK: f.insEff, insM: f.insEff, insF: f.insEff, insS: f.insEff, gcgH: f.gcgEff * 1.6, urine: f.urine > 0.02 ? 1.5 : 0.3, none: 0.4 };
+    svg.querySelectorAll('.vfill').forEach(el => vf[el.dataset.vk] != null && el.setAttribute('opacity', (0.1 + Math.min(1, vf[el.dataset.vk] / 2.2) * 0.75).toFixed(2)));
+    const gl = svg.querySelector('.glev'); if (gl) { gl.setAttribute('y', gy(L).toFixed(1)); gl.setAttribute('height', (G.y0 + G.h - gy(L)).toFixed(1)); }
+    const th = svg.querySelector('.thr'); if (th) th.setAttribute('d', `M340,${gy(f.T).toFixed(1)} h44`);
+    const tt = svg.querySelector('.thrt'); if (tt) tt.setAttribute('y', (gy(f.T) + 4).toFixed(1));
+    const lv = svg.querySelector('.lvt'); if (lv) { const [n, c] = levelName(L); lv.textContent = n; lv.setAttribute('fill', c); }
   };
 
   /* 時間軌跡小圖 */

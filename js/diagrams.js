@@ -4,7 +4,7 @@
    步驟：show 新出現、hi 強調、bad 標為異常、drug 標為藥物、x 在箭頭上打叉、hide 隱藏、w 改變箭頭粗細 */
 window.DM = window.DM || {};
 (function () {
-  const C = { flow: '#0f7f86', hor: '#c48a1c', inh: 'var(--path)', drug: 'var(--drug)', bad: 'var(--path)', gcg: '#b8643a', inc: '#4f8463', ffa: '#9a8a3c' };
+  const C = { flow: '#d99a0b', hor: '#0f9a8f', inh: 'var(--path)', drug: 'var(--drug)', bad: 'var(--path)', gcg: '#7b5cc4', inc: '#3f8f5a', ffa: '#8c7b2a' };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   /* ---------- 圖解資料 ---------- */
@@ -293,6 +293,7 @@ window.DM = window.DM || {};
   DM.renderDiagram = function (id, step) {
     const d = D[id]; if (!d) return '';
     step = Math.max(0, Math.min(d.steps.length - 1, step));
+    if (DM.molFig && DM.molFig[id]) return DM.molFig[id](step, d);
     const shown = new Set(), bad = new Set(), drug = new Set(), x = new Set(), w = {};
     let hi = new Set();
     d.steps.slice(0, step + 1).forEach((s, i) => {
@@ -342,15 +343,22 @@ window.DM = window.DM || {};
       const lab = e.label ? `<text x="${endA ? lx - 6 : lx + 6}" y="${ly - 6}" ${endA ? 'text-anchor="end" ' : ''}class="dg-elab" fill="${col}">${esc(e.label)}</text>` : '';
       return `<g class="dg-el ${hi.has(e.id) ? 'hi' : ''}"><path d="${path}" fill="none" stroke="${col}" stroke-width="${sw}"${dash} marker-end="url(#${pid}-${m})" stroke-linejoin="round" class="${e.k === 'flow' ? 'dg-flow' : ''}"/>${lab}${xMark}</g>`;
     }).join('');
+    const ap = pid + '-' + (DM._dgn = (DM._dgn || 0) + 1);
+    const ICON = { liver: ['liver', .2], kidney: ['kidney', .3], brain: ['brain', .3], muscle: ['muscle', .24], fat: ['fat', .42], gut: ['gut', .3], beta: ['islet', .55], alpha: ['islet', .55] };
     const nodes = d.nodes.filter(n => n.kind !== 'frame' && n.kind !== 'none' && shown.has(n.id)).map(n => {
       const col = bad.has(n.id) ? 'var(--path)' : drug.has(n.id) ? 'var(--drug)' : nodeColor(n);
       const filled = n.kind === 'drug' || n.kind === 'hor';
       const fillOp = filled ? '.16' : n.kind === 'note' ? '0' : '.10';
       const dash = n.kind === 'note' ? ' stroke-dasharray="4 3"' : '';
       const ty = n.sub ? n.y + n.h / 2 - 3 : n.y + n.h / 2 + 5;
-      return `<g class="dg-el dg-node ${hi.has(n.id) ? 'hi' : ''}"><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${n.kind === 'enz' ? 6 : 12}" fill="${col}" fill-opacity="${fillOp}" stroke="${col}" stroke-width="${hi.has(n.id) ? 2.6 : 1.6}"${dash}/><text x="${n.x + n.w / 2}" y="${ty}" text-anchor="middle" class="dg-lab">${esc(n.label)}</text>${n.sub ? `<text x="${n.x + n.w / 2}" y="${n.y + n.h / 2 + 13}" text-anchor="middle" class="dg-sub">${esc(n.sub)}</text>` : ''}</g>`;
+      const ic = n.kind === 'organ' && n.org && ICON[n.org] && n.w >= 120 ? ICON[n.org] : null;
+      const isG = !ic && n.kind === 'mol' && /葡萄糖|血糖/.test(n.label) && n.w >= 110;
+      const off = ic ? 40 : isG ? 22 : 0;
+      const tx = n.x + off + (n.w - off) / 2;
+      const icon = ic ? DM.art.organ(ap, ic[0], n.x + 22, n.y + n.h / 2, ic[1]) : isG ? DM.art.glc(ap, n.x + 14, n.y + n.h / 2, 1.2) : '';
+      return `<g class="dg-el dg-node ${hi.has(n.id) ? 'hi' : ''}"><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${n.kind === 'enz' ? 6 : 12}" fill="${col}" fill-opacity="${fillOp}" stroke="${col}" stroke-width="${hi.has(n.id) ? 2.6 : 1.6}"${dash}/>${icon}<text x="${tx}" y="${ty}" text-anchor="middle" class="dg-lab">${esc(n.label)}</text>${n.sub ? `<text x="${tx}" y="${n.y + n.h / 2 + 13}" text-anchor="middle" class="dg-sub">${esc(n.sub)}</text>` : ''}</g>`;
     }).join('');
-    return `<svg viewBox="0 0 ${d.w} ${d.h}" role="img" aria-label="${esc(d.title)}：第 ${step + 1} 步">${defs}${frames}${edges}${nodes}</svg>`;
+    return `<svg viewBox="0 0 ${d.w} ${d.h}" class="art" role="img" aria-label="${esc(d.title)}：第 ${step + 1} 步">${DM.art.defs(ap)}${defs}${frames}${edges}${nodes}</svg>`;
   };
 
   /* 外框＋控制列（app.js 以 data-sf 事件委派操作） */
@@ -361,6 +369,7 @@ window.DM = window.DM || {};
     return `<figure class="stepfig" data-sfid="${id}">
       <figcaption><b>${esc(d.title)}</b><span class="note" style="border:0;padding:0">　第 ${st + 1}／${d.steps.length} 步</span></figcaption>
       <div class="fig">${DM.renderDiagram(id, st)}</div>
+      ${DM.molFig && DM.molFig[id] ? '' : `<div class="legend sf-lg"><span><svg width="26" height="10" aria-hidden="true"><path d="M1,5 H18" stroke="${C.flow}" stroke-width="3"/><path d="M17,1 L25,5 L17,9z" fill="${C.flow}"/></svg>葡萄糖／物質流向</span><span><svg width="26" height="10" aria-hidden="true"><path d="M1,5 H18" stroke="${C.hor}" stroke-width="2.4" stroke-dasharray="5 3"/><path d="M17,1 L25,5 L17,9z" fill="${C.hor}"/></svg>訊號（活化）</span><span><svg width="26" height="12" aria-hidden="true"><path d="M1,6 H22" stroke="var(--path)" stroke-width="2.4" stroke-dasharray="5 3"/><path d="M23,0 V12" stroke="var(--path)" stroke-width="3"/></svg>抑制</span><span><i style="background:var(--path)"></i>病理異常</span><span><i style="background:var(--drug)"></i>藥物介入</span><span class="note" style="border:0;padding:0">示意圖：箭頭粗細為概念上的相對量</span></div>`}
       <p class="sf-cap" aria-live="polite">${esc(s.cap)}</p>
       <div class="row sf-ctl">
         <button type="button" class="btn small ghost" data-sf="prev" ${st === 0 ? 'disabled' : ''}>◀ 上一步</button>

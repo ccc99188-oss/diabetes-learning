@@ -13,9 +13,9 @@
 --navy:light-dark(#0b2545,#bcd3ec);
 --teal:light-dark(#0f7f86,#3cc0c6);
 --teal-bg:light-dark(#e3f3f3,#0f2d31);
---path:light-dark(#c23a3a,#ff7b7b);
---path-bg:light-dark(#fbeaea,#3a1b1e);
---drug:light-dark(#3348b8,#8ea2ff);
+--path:light-dark(#d4503f,#ff8a78);
+--path-bg:light-dark(#fdece8,#3a1d1a);
+--drug:light-dark(#3f46b5,#9aa2ff);
 --drug-bg:light-dark(#e9ecfb,#1b2348);
 --warn:light-dark(#9a6200,#f0b65a);
 --warn-bg:light-dark(#fdf3e1,#33270f);}
@@ -83,16 +83,7 @@ a.card:hover{border-color:var(--teal)}
 .legend i{display:inline-block;width:22px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
 .fig{position:relative;border:1px solid var(--line);border-radius:12px;background:var(--bg);overflow:hidden}
 .fig svg{display:block;width:100%;height:auto}
-.bm text{font-family:"Noto Sans TC",sans-serif}
-.bm .org{cursor:pointer}
-.bm .org:hover .shape,.bm .org.sel .shape{stroke:var(--ink);stroke-width:3}
-.bm .org.bad .ring{stroke:var(--path);stroke-dasharray:5 4;stroke-width:2.5;fill:none}
-.bm .flow{fill:none;stroke-linecap:round;transition:stroke-width .6s,opacity .6s}
-.bm .flow.anim{stroke-dasharray:2 12;animation:flow 1.4s linear infinite}
-.bm .lbl{font-size:14px;font-weight:700;paint-order:stroke;stroke:var(--bg);stroke-width:4px}
-.bm .sub{font-size:12px;fill:var(--muted);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
 @keyframes flow{to{stroke-dashoffset:-28}}
-@media (prefers-reduced-motion:reduce){.bm .flow.anim{animation:none}}
 .state{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
 .state>div{border-radius:10px;padding:10px 12px;font-size:15px}
 .st-n{background:var(--teal-bg);border-left:4px solid var(--teal)}
@@ -264,3 +255,67 @@ details.adv>summary{cursor:pointer;min-height:36px}
 @media (max-width:900px){.lsticky{position:static}.sl{grid-template-columns:minmax(0,1fr) 7em 3em}}
 @media (max-width:600px){.stages{flex-direction:column}.sarr{transform:rotate(90deg)}.stages>div{min-width:0}.lbody{padding:4px 10px 14px}.sl{grid-template-columns:minmax(0,1fr) 3em}.sl input{grid-column:1/-1;grid-row:2}}
 .seg{flex-wrap:wrap}
+
+/* ---------- 醫學插畫設計系統 ---------- */
+svg.art text{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+.bm .org{cursor:pointer}
+.bm .org .hit{fill:transparent}
+.bm .org:hover .hit,.bm .org:focus-visible .hit{fill:rgba(15,127,134,.08);stroke:var(--teal);stroke-width:1.5}
+.bm .org.bad .ring{fill:none;stroke:#e0604f;stroke-width:2.4;stroke-dasharray:5 4}
+.bm .org .selr{fill:none;stroke:var(--navy);stroke-width:2.6}
+.bm .lbl,.art .lbl{font-size:14px;font-weight:700;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.art .hubt{font-size:15px;font-weight:700;fill:#7a2a24}
+.art .hubs{font-size:12px;font-weight:700}
+.art .bdt{font-size:10.5px;font-weight:700;fill:#fff}
+.art .dtt{font-size:10px;font-weight:700;fill:#fff}
+.mini{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:9px;color:#fff;font-size:11px;font-weight:700;padding:0 4px}
+.mini.drug{background:#3f46b5}.mini.path{background:#e0604f}
+.nolab .lbl,.nolab .dg-lab,.nolab .dg-sub,.nolab .dg-elab,.nolab .ml,.nolab .pl{opacity:0}
+.nolab .art .org:hover .lbl{opacity:1}
+[data-motion=reduce] .dg-flow,[data-motion=reduce] .poolsvg .pf,[data-motion=reduce] .mflow{animation:none!important}
+[data-motion=reduce] .dg-el{transition:none}
+.poolsvg .ps{font-size:11px;fill:var(--muted)}
+.poolsvg .pl{font-size:13px}
+.poolsvg .lvt{font-size:14px;font-weight:700;paint-order:stroke;stroke:#fbe9e7;stroke-width:4px}
+.art .valve{cursor:help}
+.art .valve:hover circle:first-child{stroke-width:3.4}
+/* 分子插畫 */
+.molfig .lipid-h{fill:#b9d6da;stroke:#7aa5aa;stroke-width:.6}
+.molfig .lipid-t{stroke:#c9b79a;stroke-width:1}
+.molfig .ml{font-size:13px;font-weight:700;fill:var(--ink)}
+.molfig .ms{font-size:11px;fill:var(--muted)}
+.molfig .mh{font-size:12.5px;font-weight:700;fill:#4a5f78}
+.art .ps{font-size:11px;fill:var(--muted)}
+.nolab .ms,.nolab .mh{opacity:0}
+
+/* 三階段比較（正常／病理／藥物，同一構圖） */
+.compare3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:1380px){.compare3{grid-template-columns:minmax(0,1fr)}.compare3 .fig svg{max-height:540px;display:block;margin:0 auto}}
+.chip.drugc{color:var(--drug);border-color:var(--drug)}.chip.drugc[aria-pressed=true]{background:var(--drug);color:#fff}
+.stg{margin:8px 12px 0;font-weight:700;display:flex;align-items:center;gap:6px}
+.stn{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;color:#fff;font-size:12px}
+.stage-n{border-top:4px solid #5b9aa0}.stage-n .stg{color:#2f6f75}.stage-n .stn{background:#5b9aa0}
+.stage-p{border-top:4px solid var(--path)}.stage-p .stg{color:var(--path)}.stage-p .stn{background:var(--path)}
+.stage-d{border-top:4px solid var(--drug)}.stage-d .stg{color:var(--drug)}.stage-d .stn{background:var(--drug)}
+
+/* 圖解工具列 */
+.figbar{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;margin:6px 0 4px}
+.fbb{font-size:12.5px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:4px 10px;min-height:32px;cursor:pointer}
+.fbb[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.figinfo{margin:6px 0 0;padding:8px 12px;border-left:4px solid var(--teal);background:var(--panel);border-radius:8px;font-size:14px}
+.fig [data-info]{cursor:pointer}
+.fig.paused *,.fig.paused *::before{animation-play-state:paused!important}
+.fig.nolab .ps,.fig.nolab .ph,.fig.nolab .hubt,.fig.nolab .bdt,.fig.nolab .dtt,.fig.nolab text.ms,.fig.nolab text.ml,.fig.nolab text.mh{opacity:0}
+.fig.nolab .lgd text,.fig.nolab text.ps:last-child{opacity:1}
+#motion-btn[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+:fullscreen{background:var(--bg);overflow:auto;padding:16px}
+.fig:fullscreen svg,.stepfig:fullscreen svg{max-height:calc(100vh - 160px);width:100%}
+@media (max-width:560px){#motion-btn span{display:none}}
+.sf-lg{margin:6px 0 0;font-size:12.5px}.sf-lg svg{vertical-align:middle;margin-right:4px}
+/* 手機：細節多的插圖保持可讀寬度，改為左右滑動 */
+@media (max-width:560px){
+  .fig:has(svg.molfig),.fig:has(svg.poolsvg){overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .fig svg.molfig{min-width:600px}
+  .fig svg.poolsvg{min-width:560px}
+  .fig:has(svg.molfig)::after,.fig:has(svg.poolsvg)::after{content:"← 左右滑動看完整圖解 →";display:block;position:sticky;left:0;text-align:center;font-size:12px;color:var(--muted);padding:4px 0}
+}

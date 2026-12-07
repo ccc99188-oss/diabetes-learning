@@ -20,9 +20,9 @@ DM.evidenceTypes = {
 
 /* 全站一致的器官色彩 */
 DM.organs = [
-  { id: 'brain', name: '大腦', en: 'Brain', color: '#7466a8', short: '腦' },
-  { id: 'beta', name: 'β 細胞', en: 'β-cell', color: '#c48a1c', short: 'β' },
-  { id: 'alpha', name: 'α 細胞', en: 'α-cell', color: '#b8643a', short: 'α' },
+  { id: 'brain', name: '大腦', en: 'Brain', color: '#5f7487', short: '腦' },
+  { id: 'beta', name: 'β 細胞', en: 'β-cell', color: '#0f9a8f', short: 'β' },
+  { id: 'alpha', name: 'α 細胞', en: 'α-cell', color: '#7b5cc4', short: 'α' },
   { id: 'liver', name: '肝臟', en: 'Liver', color: '#8a3b3b', short: '肝' },
   { id: 'muscle', name: '骨骼肌', en: 'Skeletal muscle', color: '#b0566a', short: '肌' },
   { id: 'fat', name: '脂肪組織', en: 'Adipose tissue', color: '#9a8a3c', short: '脂' },
@@ -93,12 +93,12 @@ DM.physTopics = [
 /* ---------- 血糖流向圖：節點與流向 ----------
    數值 0–3 代表示意強度（非定量）。nf/pf：正常空腹/餐後；df/dp：糖尿病空腹/餐後 */
 DM.flowKinds = {
-  glucose: { name: '葡萄糖', color: '#0f7f86' },
-  insulin: { name: '胰島素', color: '#c48a1c' },
-  glucagon: { name: '升糖素', color: '#b8643a' },
-  incretin: { name: '腸泌素 GLP-1／GIP', color: '#4f8463' },
-  ffa: { name: '游離脂肪酸', color: '#9a8a3c' },
-  urine: { name: '尿糖', color: '#3f6e9e' }
+  glucose: { name: '葡萄糖', color: '#d99a0b' },
+  insulin: { name: '胰島素', color: '#0f9a8f' },
+  glucagon: { name: '升糖素', color: '#7b5cc4' },
+  incretin: { name: '腸泌素 GLP-1／GIP', color: '#3f8f5a' },
+  ffa: { name: '游離脂肪酸', color: '#8c7b2a' },
+  urine: { name: '尿糖（葡萄糖排出）', color: '#d99a0b' }
 };
 DM.flows = [
   { id: 'hgp', from: 'liver', to: 'hub', kind: 'glucose', label: '肝臟釋放葡萄糖', nf: 2, pf: 0.6, df: 3, dp: 2, defect: 'liver' },

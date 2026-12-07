@@ -161,7 +161,7 @@
 
     <h2>一、心智模型：血糖是一個動態水池</h2>
     <div class="grid2">
-      <div><div class="fig">${DM.poolSvg(eq.L, eq.f, { paused: true })}</div><p class="note">正常空腹時的水池（示意）。箭頭粗細表示概念上的相對流量，不是測量值。</p></div>
+      <div><div class="fig">${DM.poolSvg(eq.L, eq.f, { id: 'phys' })}</div><p class="note">正常空腹時的水池（示意）。箭頭粗細表示概念上的相對流量，不是測量值。</p></div>
       <div><div class="tbl"><table><thead><tr><th>水池</th><th>人體</th></tr></thead><tbody>${P.parts.map(p => `<tr><td><b>${p.k}</b></td><td>${esc(p.real)}<br><small class="muted">${esc(p.note)}</small></td></tr>`).join('')}</tbody></table></div></div>
     </div>
     <h3>水位怎麼變：只看流入與流出的差</h3>
@@ -245,7 +245,8 @@
     const a = poolAnim; if (!a.tr) return;
     const t = a.tr[Math.min(a.i, a.tr.length - 1)];
     const fig = $('#pool-fig'); if (!fig) { stopPool(); return; }
-    fig.innerHTML = DM.poolSvg(t.L, t.f, { paused: !a.playing });
+    if (!a.drawn || !fig.firstElementChild) { fig.innerHTML = DM.poolSvg(t.L, t.f, { id: 'sim', final: a.tr[a.tr.length - 1].f, st: poolState() }); a.drawn = true; }
+    else DM.poolUpdate(fig.firstElementChild, t.L, t.f);
     $('#pool-trace').innerHTML = DM.poolTrace(a.tr, a.i);
     $('#pool-ro').innerHTML = poolReadout(t.f);
     $('#pool-lv').innerHTML = poolLevelText(t.L);
@@ -260,7 +261,7 @@
     let end = full.length - 1;
     for (let i = 20; i < full.length; i++) if (Math.abs(full[i].L - full[i - 10].L) < 0.002) { end = i; break; }
     poolAnim.tr = full.slice(0, Math.max(end + 1, 40));
-    poolAnim.i = 0;
+    poolAnim.i = 0; poolAnim.drawn = false;
     const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduce) { poolAnim.i = poolAnim.tr.length - 1; poolAnim.playing = false; poolAnim.L = poolAnim.tr[poolAnim.i].L; poolDraw(); return; }
     poolAnim.playing = true;
@@ -319,7 +320,8 @@
   }
 
   /* ---------- Module 2 八重奏 ---------- */
-  let octSel = 'beta', octState = 'dp';
+  let octSel = 'beta', octState = 'dp', octDrug = null;
+  const octDrugOf = o => (octDrug && o.drugs.includes(octDrug)) ? octDrug : (o.drugs.find(id => (DM.drugById[id].cover[o.id] || [0])[0] === 2) || o.drugs[0]);
   function vOctet() {
     const o = DM.octetById[octSel], org = DM.organById[octSel];
     const sec = (title, obj, cls) => { const t = pick(obj); return t ? `<div class="${cls || ''}"><b>${title}</b><p style="margin:4px 0 0">${fmt(t)}</p></div>` : ''; };
@@ -327,12 +329,14 @@
     <p class="lede">${fmt('DeFronzo 2009 年 Banting Lecture 提出 Ominous Octet：第二型糖尿病至少由八個器官／細胞的缺陷共同造成。[[g:banting]]')}</p>
     <p class="lede" style="margin-top:-8px">記憶口訣「<b>三少五多</b>」——三少：胰島素分泌、肌肉攝糖、腸泌素效應；五多：升糖素、肝臟產糖、脂肪分解、腎臟再吸收、腦部食慾失調。</p>
     <div class="chips" role="group" aria-label="選擇器官">${DM.octet.map(x => organChip(x.id, x.id === octSel, 'data-oct')).join('')}</div>
-    <div class="row"><div class="seg" role="group" aria-label="狀態"><button type="button" data-octstate="df" aria-pressed="${octState === 'df'}">空腹</button><button type="button" data-octstate="dp" aria-pressed="${octState === 'dp'}">餐後</button></div><span class="note">左：正常；右：第二型糖尿病（紅色＝異常流向，虛線圈＝八重奏缺陷）</span></div>
-    <div class="compare" style="margin:10px 0">
-      <div class="fig" style="padding:0"><p style="margin:8px 12px 0;font-weight:700;color:var(--teal)">正常</p>${DM.bodyMap({ state: octState === 'df' ? 'nf' : 'pf', sel: octSel, id: 'on' })}</div>
-      <div class="fig" style="padding:0"><p style="margin:8px 12px 0;font-weight:700;color:var(--path)">第二型糖尿病</p>${DM.bodyMap({ state: octState, sel: octSel, bad: DM.octet.map(x => x.id), id: 'od' })}</div>
-    </div>
-    ${flowLegend(false)}
+    <div class="row"><div class="seg" role="group" aria-label="狀態"><button type="button" data-octstate="df" aria-pressed="${octState === 'df'}">空腹</button><button type="button" data-octstate="dp" aria-pressed="${octState === 'dp'}">餐後</button></div><span class="note">同一張構圖、三個階段：正常 → 第二型糖尿病（珊瑚紅＝異常、數字＝八重奏編號）→ 藥物介入（靛藍＝藥物改變的流向）</span></div>
+    ${(() => { const dg = octDrugOf(o); return `<div class="row" style="margin-top:8px"><b style="font-size:14px">第三格的藥物：</b><div class="chips">${o.drugs.map(id => `<button type="button" class="chip drugc" data-octdrug="${id}" aria-pressed="${id === dg}">${esc(DM.drugById[id].abbr)}</button>`).join('')}</div></div>
+    <div class="compare3" style="margin:10px 0">
+      <div class="fig stage-n" style="padding:0"><p class="stg"><span class="stn">1</span>正常生理</p>${DM.bodyMap({ state: octState === 'df' ? 'nf' : 'pf', sel: octSel, id: 'on' })}</div>
+      <div class="fig stage-p" style="padding:0"><p class="stg"><span class="stn">2</span>第二型糖尿病</p>${DM.bodyMap({ state: octState, sel: octSel, bad: DM.octet.map(x => x.id), octet: true, id: 'od' })}</div>
+      <div class="fig stage-d" style="padding:0"><p class="stg"><span class="stn">3</span>藥物介入：${esc(DM.drugById[dg].abbr)}</p>${DM.bodyMap({ state: octState, sel: octSel, drugs: [dg], bad: Object.keys(DM.drugById[dg].cover).filter(k => DM.drugById[dg].cover[k][0] === 2), id: 'ox' })}</div>
+    </div>`; })()}
+    ${flowLegend(true)}
     <section class="panel" style="border-top:5px solid ${org.color}">
       <div class="row" style="justify-content:space-between"><h2 style="margin:0">${o.n}. ${o.title}</h2>${starBtn('oct-' + o.id, '八重奏：' + o.title, '#octet-' + o.id)}</div>
       ${(() => { const l = DM.lessonById[DM.lessonOfOctet[o.id]]; return `<div class="panel" style="margin-top:12px;background:var(--bg)"><b>先回到正常生理</b>：${esc(l.oneLine)}　<a href="#learn-${l.id}">完整概念課（12 步）→</a>${stageStrip(l.stages)}</div>`; })()}
@@ -368,7 +372,7 @@
     ${doneBtn('drugs')}`;
   }
 
-  let drugAfter = true;
+  let drugView = 'r';
   function vDrug(id) {
     const d = DM.drugById[id];
     if (!d) return vDrugs();
@@ -396,10 +400,10 @@
     ${DM.poolDrugs[id] ? `<div class="drugbox" style="margin-top:14px"><b>在血糖水池中的位置</b>：${esc(DM.poolDrugs[id].where)}——${esc(DM.poolDrugs[id].how)}。${fmt(DM.poolDrugs[id].note)}　<a href="#pool-${id}">在水池模擬器中開啟 →</a></div>` : ''}
     <div class="grid2" style="margin-top:16px">
       <div style="position:sticky;top:72px">
-        <div class="row"><div class="seg" role="group" aria-label="用藥前後"><button type="button" data-after="0" aria-pressed="${!drugAfter}">未用藥（糖尿病餐後）</button><button type="button" data-after="1" aria-pressed="${drugAfter}">用藥後</button></div></div>
-        <div class="fig">${DM.bodyMap({ state: 'dp', drugs: drugAfter ? [id] : [], bad: Object.keys(d.cover).filter(k => d.cover[k][0] === 2), id: 'dg' })}</div>
+        <div class="row"><div class="seg" role="group" aria-label="三階段比較"><button type="button" data-after="n" aria-pressed="${drugView === 'n'}">① 正常餐後</button><button type="button" data-after="d" aria-pressed="${drugView === 'd'}">② 糖尿病餐後</button><button type="button" data-after="r" aria-pressed="${drugView === 'r'}">③ 用藥後</button></div></div>
+        <div class="fig">${drugView === 'n' ? DM.bodyMap({ state: 'pf', id: 'dg' }) : DM.bodyMap({ state: 'dp', drugs: drugView === 'r' ? [id] : [], bad: Object.keys(d.cover).filter(k => d.cover[k][0] === 2), octet: drugView === 'd', id: 'dg' })}</div>
         ${flowLegend(true)}
-        ${DM.flowReadout('dp', drugAfter ? [id] : [], DM.flows.filter(f => changed.includes(f.id)).map(f => f.id))}
+        ${DM.flowReadout(drugView === 'n' ? 'pf' : 'dp', drugView === 'r' ? [id] : [], DM.flows.filter(f => changed.includes(f.id)).map(f => f.id))}
         <p class="note">虛線圈＝此藥主要作用的缺陷。流向強度為教學示意，用來比較方向，不代表實際測量值或療效大小。</p>
       </div>
       <dl class="dl">${items.join('')}</dl>
@@ -663,7 +667,8 @@
     else if (d.phys) { physState = d.phys; rerender(); }
     else if (d.oct) { location.hash = 'octet-' + d.oct; }
     else if (d.octstate) { octState = d.octstate; rerender(); }
-    else if (d.after) { drugAfter = d.after === '1'; rerender(); }
+    else if (d.after) { drugView = d.after; rerender(); }
+    else if (d.octdrug) { octDrug = d.octdrug; rerender(); }
     else if (d.bm) {
       if (S.bm.some(b => b.key === d.bm)) S.bm = S.bm.filter(b => b.key !== d.bm);
       else S.bm.push({ key: d.bm, title: d.bt, hash: d.bh });
@@ -752,6 +757,46 @@
     if (e.key === '/' && sBox.hidden && !e.target.matches('input,textarea,select')) { e.preventDefault(); openSearch(); }
   });
 
+  /* ---------- 圖解工具列：隱藏標籤（主動回想）、暫停動畫、全螢幕、點選說明；全站減少動畫 ---------- */
+  const motionBtn = $('#motion-btn');
+  function applyMotion(on) {
+    if (on) document.documentElement.dataset.motion = 'reduce'; else delete document.documentElement.dataset.motion;
+    if (motionBtn) { motionBtn.setAttribute('aria-pressed', on); motionBtn.querySelector('span').textContent = on ? '動畫已減少' : '減少動畫'; }
+  }
+  applyMotion(localStorage.getItem('dm-motion') === '1');
+  if (motionBtn) motionBtn.addEventListener('click', () => { const on = motionBtn.getAttribute('aria-pressed') !== 'true'; localStorage.setItem('dm-motion', on ? '1' : '0'); applyMotion(on); rerender(); });
+  function enhanceFigs() {
+    $$('.fig', view).forEach(fig => {
+      if (fig.dataset.fb || !fig.querySelector('svg') || fig.closest('.figbar')) return;
+      if (!fig.querySelector('svg.art, svg.molfig, .stepfig svg') && !fig.closest('.stepfig')) return;
+      fig.dataset.fb = '1';
+      fig.insertAdjacentHTML('beforebegin', `<div class="figbar" role="toolbar" aria-label="圖解工具">
+        <button type="button" class="fbb" data-fb="lab" aria-pressed="false" title="隱藏文字標籤，用來自我測驗">隱藏標籤</button>
+        <button type="button" class="fbb" data-fb="pause" aria-pressed="false" title="暫停／繼續動畫">❚❚ 暫停動畫</button>
+        <button type="button" class="fbb" data-fb="full" title="全螢幕檢視">⛶ 全螢幕</button></div>`);
+      fig.insertAdjacentHTML('afterend', '<p class="figinfo" aria-live="polite" hidden></p>');
+    });
+  }
+  new MutationObserver(() => { clearTimeout(DM.fbT); DM.fbT = setTimeout(enhanceFigs, 30); }).observe(view, { childList: true, subtree: true });
+  view.addEventListener('click', e => {
+    const b = e.target.closest('[data-fb]');
+    if (b && b.classList.contains('fbb')) {
+      const bar = b.closest('.figbar'); const fig = bar.nextElementSibling; if (!fig) return;
+      const k = b.dataset.fb;
+      if (k === 'lab') { const on = !fig.classList.contains('nolab'); fig.classList.toggle('nolab', on); b.setAttribute('aria-pressed', on); b.textContent = on ? '顯示標籤' : '隱藏標籤'; }
+      else if (k === 'pause') { const on = b.getAttribute('aria-pressed') !== 'true'; fig.classList.toggle('paused', on); fig.querySelectorAll('svg').forEach(sv => { try { on ? sv.pauseAnimations() : sv.unpauseAnimations(); } catch (_) {} }); b.setAttribute('aria-pressed', on); b.textContent = on ? '▶ 繼續動畫' : '❚❚ 暫停動畫'; }
+      else if (k === 'full') { const tgt = fig.closest('.stepfig') || fig; if (document.fullscreenElement) document.exitFullscreen(); else if (tgt.requestFullscreen) tgt.requestFullscreen().catch(() => {}); }
+      return;
+    }
+    const inf = e.target.closest('[data-info]');
+    if (inf && inf.closest('.fig')) {
+      const fig = inf.closest('.fig'); let out = fig.nextElementSibling;
+      if (!out || !out.classList.contains('figinfo')) return;
+      out.hidden = false; out.textContent = inf.getAttribute('data-info');
+    }
+  });
+
   setMode(S.mode);
   route();
+  enhanceFigs();
 }

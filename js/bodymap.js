@@ -1,18 +1,20 @@
-/* 人體血糖流向圖（SVG 字串產生器）
+/* 人體血糖流向圖（醫學插畫版）
    state：nf 正常空腹｜pf 正常餐後｜df 糖尿病空腹｜dp 糖尿病餐後
-   drugs：要疊加的藥物 id 陣列（只在 df/dp 有意義） */
+   drugs：要疊加的藥物 id；bad：標為異常的器官；sel：強調的器官；octet：顯示八重奏編號；tags：器官旁標示的藥物 {organ:[drugId]}
+   葡萄糖流向一律金黃色（粗細＝概念上的相對流量）；異常以珊瑚紅外暈＋「!」，藥物改變以靛藍外暈＋「藥」標示。 */
 (function () {
   const N = {
-    brain: { x: 210, y: 64, r: 40 },
-    liver: { x: 118, y: 198, r: 48 },
-    beta: { x: 290, y: 212, r: 21 },
-    alpha: { x: 340, y: 212, r: 17 },
-    hub: { x: 210, y: 300, r: 42 },
-    fat: { x: 100, y: 366, r: 38 },
-    kidney: { x: 330, y: 330, r: 30 },
-    gut: { x: 210, y: 438, r: 46 },
-    muscle: { x: 272, y: 532, r: 40 },
-    out: { x: 372, y: 440, r: 10 }
+    brain: { x: 210, y: 58, r: 34 },
+    liver: { x: 158, y: 206, r: 40 },
+    beta: { x: 340, y: 176, r: 14 },
+    alpha: { x: 362, y: 198, r: 11 },
+    pancreas: { x: 262, y: 238, r: 26 },
+    hub: { x: 210, y: 318, r: 36 },
+    kidney: { x: 318, y: 316, r: 26 },
+    fat: { x: 130, y: 392, r: 26 },
+    gut: { x: 210, y: 422, r: 38 },
+    muscle: { x: 252, y: 528, r: 30 },
+    out: { x: 206, y: 500, r: 11 }
   };
   const normalOf = { df: 'nf', dp: 'pf', nf: 'nf', pf: 'pf' };
 
@@ -42,32 +44,17 @@
   function edge(a, b, bend) {
     const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1;
     const ux = dx / L, uy = dy / L;
-    const x1 = a.x + ux * (a.r + 4), y1 = a.y + uy * (a.r + 4);
-    const x2 = b.x - ux * (b.r + 8), y2 = b.y - uy * (b.r + 8);
+    const x1 = a.x + ux * (a.r + 3), y1 = a.y + uy * (a.r + 3);
+    const x2 = b.x - ux * (b.r + 7), y2 = b.y - uy * (b.r + 7);
     const mx = (x1 + x2) / 2 - uy * bend, my = (y1 + y2) / 2 + ux * bend;
-    return `M${x1.toFixed(1)},${y1.toFixed(1)} Q${mx.toFixed(1)},${my.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}`;
+    return { d: `M${x1.toFixed(1)},${y1.toFixed(1)} Q${mx.toFixed(1)},${my.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}`, mx: (x1 + 2 * mx + x2) / 4, my: (y1 + 2 * my + y2) / 4 };
   }
+  const bends = { hgp: 10, meal: 0, reab: -10, urine: 14, mus: 16, brn: 0, fatu: -12, ins: -34, ins2: 34, gcg: -52, inc: -60, inc2: 110, ffa1: 16, ffa2: 40 };
+  const kindCol = () => ({ glucose: DM.C.glucose, insulin: DM.C.insulin, glucagon: DM.C.glucagon, incretin: DM.C.incretin, ffa: DM.C.ffa, urine: DM.C.glucose });
+  const isG0 = f => f.kind === 'glucose' || f.kind === 'urine';
+  const kindMk = { glucose: 'glc', urine: 'glc', insulin: 'ins', glucagon: 'gcg', incretin: 'inc', ffa: 'ffa' };
 
-  const bends = { hgp: 14, meal: 0, reab: -14, urine: 10, mus: 12, brn: 0, fatu: -12, ins: -30, ins2: 40, gcg: -46, inc: -60, inc2: 120, ffa1: 18, ffa2: 40 };
-
-  function organShape(o, n) {
-    const c = o.color;
-    switch (o.id) {
-      case 'brain': return `<ellipse class="shape" cx="${n.x}" cy="${n.y}" rx="44" ry="31" fill="${c}" fill-opacity=".22" stroke="${c}" stroke-width="2"/><path d="M${n.x - 30},${n.y - 4} q10,-14 20,0 t20,0 t20,0 M${n.x - 26},${n.y + 12} q10,-10 20,0 t20,0 t14,0" fill="none" stroke="${c}" stroke-opacity=".6" stroke-width="1.6"/>`;
-      case 'liver': return `<path class="shape" d="M${n.x - 58},${n.y - 10} q10,-34 70,-30 q44,4 44,20 q-6,30 -60,46 q-46,10 -54,-36z" fill="${c}" fill-opacity=".25" stroke="${c}" stroke-width="2"/>`;
-      case 'beta': case 'alpha': return `<circle class="shape" cx="${n.x}" cy="${n.y}" r="${n.r}" fill="${c}" fill-opacity=".28" stroke="${c}" stroke-width="2"/>`;
-      case 'fat': return `<g class="shape" fill="${c}" fill-opacity=".25" stroke="${c}" stroke-width="2">${[[-18, -10], [8, -14], [-6, 10], [20, 8], [-26, 12]].map(p => `<circle cx="${n.x + p[0]}" cy="${n.y + p[1]}" r="14"/>`).join('')}</g>`;
-      case 'kidney': return `<path class="shape" d="M${n.x + 6},${n.y - 30} q-34,-2 -32,30 q2,32 32,30 q10,-2 8,-14 q-12,-16 0,-32 q4,-12 -8,-14z" fill="${c}" fill-opacity=".25" stroke="${c}" stroke-width="2"/>`;
-      case 'gut': return `<g class="shape"><rect x="${n.x - 58}" y="${n.y - 36}" width="116" height="72" rx="30" fill="${c}" fill-opacity=".18" stroke="${c}" stroke-width="2"/><path d="M${n.x - 40},${n.y - 14} h70 q10,0 10,10 t-10,10 h-60 q-10,0 -10,10 t10,10 h60" fill="none" stroke="${c}" stroke-opacity=".7" stroke-width="2"/></g>`;
-      case 'muscle': return `<g class="shape"><ellipse cx="${n.x}" cy="${n.y}" rx="28" ry="46" fill="${c}" fill-opacity=".25" stroke="${c}" stroke-width="2"/><path d="M${n.x - 12},${n.y - 36} v72 M${n.x},${n.y - 42} v84 M${n.x + 12},${n.y - 36} v72" stroke="${c}" stroke-opacity=".45" stroke-width="1.4"/></g>`;
-    }
-    return '';
-  }
-
-  const labelPos = {
-    brain: [0, -42, '大腦'], liver: [-6, -42, '肝臟'], beta: [-4, 40, 'β 細胞'], alpha: [16, 36, 'α'],
-    fat: [0, 46, '脂肪'], kidney: [24, -36, '腎臟'], gut: [0, 56, '腸道'], muscle: [56, 4, '骨骼肌']
-  };
+  const organLabel = { brain: [0, -40, '大腦'], liver: [-44, -34, '肝臟'], beta: [-22, -14, 'β'], alpha: [16, 10, 'α'], kidney: [30, -24, '腎臟'], fat: [-6, 36, '脂肪'], gut: [0, 50, '小腸'], muscle: [42, 0, '骨骼肌'] };
 
   DM.bodyMap = function (opt) {
     opt = opt || {};
@@ -76,44 +63,60 @@
     const vals = flowValues(state, drugs);
     const bad = opt.bad || [];
     const sel = opt.sel || null;
-    const pid = opt.id || 'bm';
+    const p = 'bm' + (opt.id || 'x');
     const isDM = state === 'df' || state === 'dp';
-    const colorFor = (f, val) => val.changed ? 'var(--drug)' : (val.abnormal ? 'var(--path)' : DM.flowKinds[f.kind].color);
-    const markers = ['glucose', 'insulin', 'glucagon', 'incretin', 'ffa', 'urine'].map(k =>
-      `<marker id="${pid}-m-${k}" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10z" fill="${DM.flowKinds[k].color}"/></marker>`).join('') +
-      `<marker id="${pid}-m-path" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10z" fill="var(--path)"/></marker>` +
-      `<marker id="${pid}-m-drug" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10z" fill="var(--drug)"/></marker>`;
+    const KC = kindCol();
+    const A = DM.art;
 
-    const body = `<g fill="var(--panel)" stroke="var(--line)" stroke-width="2">
-      <circle cx="210" cy="64" r="56"/>
-      <path d="M186,116 h48 v14 q70,4 102,26 q22,18 24,60 l8,170 q2,18 -14,18 q-14,0 -16,-18 l-12,-150 q-4,140 -6,184 q-2,20 -10,30 l-6,130 h-56 l-6,-150 h-8 l-6,150 h-56 l-6,-130 q-8,-10 -10,-30 q-2,-44 -6,-184 l-12,150 q-2,18 -16,18 q-16,0 -14,-18 l8,-170 q2,-42 24,-60 q32,-22 102,-26z"/>
-    </g>
-    <ellipse cx="315" cy="212" rx="64" ry="30" fill="none" stroke="#c48a1c" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="4 3"/>
-    <text class="sub" x="315" y="176" text-anchor="middle">胰臟（胰島）</text>`;
+    const anat = `${A.body(p)}
+      ${A.brain(p, N.brain.x, N.brain.y + 2, .74)}
+      ${A.liver(p, N.liver.x, N.liver.y, .66, { glycogen: state === 'pf' })}
+      ${A.pancreas(p, N.pancreas.x, N.pancreas.y, .5)}
+      <path d="M290,230 L326,190 M296,244 L352,212" stroke="#c9b48a" stroke-width="1" stroke-dasharray="3 3"/>
+      ${A.islet(p, 350, 188, .78)}
+      ${A.kidney(p, N.kidney.x, N.kidney.y, .55)}<g opacity=".35">${A.kidney(p, 102, 316, .5, { ureter: false })}</g>
+      ${A.fat(p, N.fat.x, N.fat.y, .72)}
+      ${A.gut(p, N.gut.x, N.gut.y, .72)}
+      ${A.muscle(p, N.muscle.x, N.muscle.y, .62)}
+      ${A.bladder(p, N.out.x, N.out.y, .72)}`;
 
     const flows = DM.flows.map(f => {
       const val = vals[f.id];
       if (val.v < 0.05) return '';
-      const a = N[f.from], b = N[f.to];
-      const col = colorFor(f, val);
-      const mk = val.changed ? 'drug' : (val.abnormal ? 'path' : f.kind);
-      const w = (1.4 + val.v * 2.4).toFixed(1);
-      const dash = f.kind === 'glucose' || f.kind === 'urine' ? '' : ' stroke-dasharray="7 5"';
-      return `<path class="flow${opt.anim === false || f.kind !== 'glucose' ? '' : ' anim'}" d="${edge(a, b, bends[f.id] || 0)}" stroke="${col}" stroke-width="${w}"${f.kind === 'glucose' ? '' : dash} marker-end="url(#${pid}-m-${mk})" opacity=".9"><title>${f.label}</title></path>`;
+      const e = edge(N[f.from], N[f.to], bends[f.id] || 0);
+      const col = KC[f.kind];
+      const w = (isG0(f) ? 1.6 + val.v * 2.6 : 1.1 + val.v * 1.5).toFixed(1);
+      const isG = f.kind === 'glucose' || f.kind === 'urine';
+      const pid = `${p}-f-${f.id}`;
+      const halo = val.changed ? `<path d="${e.d}" stroke="${DM.C.drug}" stroke-width="${(+w + 7).toFixed(1)}" opacity=".18" fill="none" stroke-linecap="round"/>` : val.abnormal ? `<path d="${e.d}" stroke="${DM.C.path}" stroke-width="${(+w + 7).toFixed(1)}" opacity=".2" fill="none" stroke-linecap="round"/>` : '';
+      const badge = val.changed ? `<g class="bdg"><circle cx="${e.mx.toFixed(1)}" cy="${e.my.toFixed(1)}" r="7.5" fill="${DM.C.drug}"/><text x="${e.mx.toFixed(1)}" y="${(e.my + 3.5).toFixed(1)}" text-anchor="middle" class="bdt">藥</text></g>` : val.abnormal && isG0(f) ? `<g class="bdg"><circle cx="${e.mx.toFixed(1)}" cy="${e.my.toFixed(1)}" r="7" fill="${DM.C.path}"/><text x="${e.mx.toFixed(1)}" y="${(e.my + 3.5).toFixed(1)}" text-anchor="middle" class="bdt">!</text></g>` : '';
+      const n = isG ? Math.max(1, Math.round(val.v * 1.4)) : 0;
+      return `<g class="fl"><title>${f.label}${val.abnormal ? '（異常）' : ''}${val.changed ? '（藥物改變）' : ''}</title>${halo}<path id="${pid}" d="${e.d}" stroke="${col}" stroke-width="${w}" fill="none" stroke-linecap="round"${isG ? '' : ' stroke-dasharray="6 5"'} marker-end="url(#${p}-a-${kindMk[f.kind]})" opacity="${isG ? .9 : .85}"/>${isG ? A.particles(p, pid, n, 2.8) : ''}${badge}</g>`;
     }).join('');
 
-    const organs = DM.organs.map(o => {
-      const n = N[o.id];
-      const lp = labelPos[o.id];
-      const cls = 'org' + (bad.includes(o.id) ? ' bad' : '') + (sel === o.id ? ' sel' : '');
-      return `<g class="${cls}" data-organ="${o.id}" tabindex="0" role="button" aria-label="${o.name}">${organShape(o, n)}${bad.includes(o.id) ? `<circle class="ring" cx="${n.x}" cy="${n.y}" r="${n.r + 12}"/>` : ''}<text class="lbl" x="${n.x + lp[0]}" y="${n.y + lp[1]}" text-anchor="middle" fill="${o.color}">${lp[2]}</text></g>`;
-    }).join('');
+    const hubSt = isDM ? (drugs.length ? '用藥後' : '偏高') : (state === 'pf' ? '餐後' : '空腹');
+    const hubCol = isDM && !drugs.length ? DM.C.path : (drugs.length ? DM.C.drug : DM.C.normal);
+    const ring = `M${N.hub.x},${N.hub.y - 26} a26,26 0 1,1 -0.1,0`;
+    const hub = `<g class="hub"><circle cx="${N.hub.x}" cy="${N.hub.y}" r="${N.hub.r}" fill="url(#${p}-vessel)" stroke="#c9534a" stroke-width="3" filter="url(#${p}-sh)"/>
+      <circle cx="${N.hub.x}" cy="${N.hub.y}" r="26" fill="none" stroke="#e9aea6" stroke-width="7" opacity=".7"/><path id="${p}-ring" d="${ring}" fill="none" stroke="none"/>
+      ${A.particles(p, p + '-ring', isDM && !drugs.length ? 7 : 4, 5)}
+      <text x="${N.hub.x}" y="${N.hub.y - 2}" text-anchor="middle" class="hubt">血糖</text><text x="${N.hub.x}" y="${N.hub.y + 13}" text-anchor="middle" class="hubs" fill="${hubCol}">${hubSt}</text></g>`;
 
-    const hubTxt = isDM ? (drugs.length ? '血糖（用藥後）' : '血糖偏高') : '血糖';
-    const hubCol = isDM && !drugs.length ? 'var(--path)' : (drugs.length ? 'var(--drug)' : 'var(--teal)');
-    const hub = `<g><circle cx="${N.hub.x}" cy="${N.hub.y}" r="${N.hub.r}" fill="var(--bg)" stroke="${hubCol}" stroke-width="3"/><circle cx="${N.hub.x}" cy="${N.hub.y}" r="${N.hub.r - 8}" fill="${hubCol}" fill-opacity=".12"/><text x="${N.hub.x}" y="${N.hub.y - 4}" text-anchor="middle" style="font-size:13px;font-weight:700" fill="${hubCol}">血液</text><text x="${N.hub.x}" y="${N.hub.y + 14}" text-anchor="middle" style="font-size:12px" fill="${hubCol}">${hubTxt}</text></g>`;
-    const out = vals.urine.v > 0.05 ? `<text class="sub" x="${N.out.x}" y="${N.out.y + 22}" text-anchor="middle">尿</text>` : '';
-    return `<svg class="bm" viewBox="0 0 420 600" role="img" aria-label="人體血糖流向示意圖"><defs>${markers}</defs>${body}${flows}${hub}${organs}${out}</svg>`;
+    const hits = DM.organs.map(o => {
+      const n = N[o.id], lp = organLabel[o.id];
+      const isBad = bad.includes(o.id), isSel = sel === o.id;
+      const num = opt.octet && isBad ? (DM.octetById[o.id] || {}).n : null;
+      const tags = opt.tags && opt.tags[o.id] ? opt.tags[o.id] : [];
+      return `<g class="org${isBad ? ' bad' : ''}${isSel ? ' sel' : ''}" data-organ="${o.id}" tabindex="0" role="button" aria-label="${o.name}${isBad ? '（第二型糖尿病缺陷）' : ''}">
+        <circle class="hit" cx="${n.x}" cy="${n.y}" r="${n.r + 6}"/>
+        ${isBad ? `<circle class="ring" cx="${n.x}" cy="${n.y}" r="${n.r + 8}"/>` : ''}${isSel ? `<circle class="selr" cx="${n.x}" cy="${n.y}" r="${n.r + 12}"/>` : ''}
+        <text class="lbl" x="${n.x + lp[0]}" y="${n.y + lp[1]}" text-anchor="middle">${lp[2]}</text>
+        ${num ? (() => { const d = { liver: [-.8, .8], muscle: [.9, -.6] }[o.id] || [-.8, -.8]; const bx = n.x + n.r * d[0], by = n.y + n.r * d[1]; return `<g><circle cx="${bx}" cy="${by}" r="9" fill="${DM.C.path}" stroke="#fff" stroke-width="1.5"/><text x="${bx}" y="${by + 4}" text-anchor="middle" class="bdt">${num}</text></g>`; })() : ''}
+        ${tags.map((id, i) => `<g class="dtag"><rect x="${n.x + n.r * .5}" y="${n.y + n.r * .3 + i * 15}" width="${DM.drugById[id].abbr.length * 7 + 10}" height="13" rx="6.5" fill="${DM.C.drug}"/><text x="${n.x + n.r * .5 + 5}" y="${n.y + n.r * .3 + i * 15 + 10}" class="dtt">${DM.drugById[id].abbr}</text></g>`).join('')}
+      </g>`;
+    }).join('');
+    const urineLbl = vals.urine.v > 0.05 ? `<text class="lbl" x="${N.out.x + 26}" y="${N.out.y + 4}">尿糖</text>` : '';
+    return `<svg class="bm art" viewBox="0 0 420 600" role="img" aria-label="人體血糖流向圖（${({ nf: '正常空腹', pf: '正常餐後', df: '第二型糖尿病空腹', dp: '第二型糖尿病餐後' })[state]}）">${A.defs(p)}${anat}${flows}${hub}${hits}${urineLbl}</svg>`;
   };
 
   DM.flowValues = flowValues;
@@ -121,11 +124,12 @@
   /* HTML 讀數：各流向強度（示意） */
   DM.flowReadout = function (state, drugs, filter) {
     const vals = flowValues(state, drugs);
+    const KC = kindCol();
     const rows = DM.flows.filter(f => !filter || filter.includes(f.id)).map(f => {
       const v = vals[f.id];
-      const col = v.changed ? 'var(--drug)' : (v.abnormal ? 'var(--path)' : DM.flowKinds[f.kind].color);
+      const col = v.changed ? DM.C.drug : (v.abnormal ? DM.C.path : KC[f.kind]);
       const pct = Math.min(100, v.v / 3.6 * 100), np = Math.min(100, v.norm / 3.6 * 100);
-      return `<tr><td>${f.label}</td><td style="width:45%"><div style="position:relative;height:12px;background:var(--line);border-radius:3px"><i style="position:absolute;left:0;top:0;bottom:0;width:${pct}%;background:${col};border-radius:3px"></i><i title="正常值" style="position:absolute;top:-3px;bottom:-3px;left:calc(${np}% - 1px);width:2px;background:var(--ink)"></i></div></td></tr>`;
+      return `<tr><td>${f.label}${v.changed ? ' <span class="mini drug">藥</span>' : v.abnormal ? ' <span class="mini path">!</span>' : ''}</td><td style="width:45%"><div style="position:relative;height:12px;background:var(--line);border-radius:3px"><i style="position:absolute;left:0;top:0;bottom:0;width:${pct}%;background:${col};border-radius:3px"></i><i title="正常" style="position:absolute;left:${np}%;top:-3px;bottom:-3px;width:2px;background:var(--ink)"></i></div></td></tr>`;
     }).join('');
     return `<div class="tbl"><table><thead><tr><th>流向（示意強度）</th><th>目前　｜黑線＝正常</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   };
