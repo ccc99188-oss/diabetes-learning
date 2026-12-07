@@ -590,7 +590,6 @@
   function detailInner() {
     const id = st.sel, m = M.mech[id], o = DM.octetById[id], pick = ui().pick, fmt = ui().fmt, lay = ui().layered;
     const l = DM.lessonById[DM.lessonOfOctet[id]];
-    const t = DM.physTopics.find(x => x.id === l.id);
     const hint = { beta: '代償與衰退、K-ATP、cAMP', liver: '肝醣分解、糖質新生', muscle: '胰島素受體、IRS、PI3K、Akt、GLUT4', fat: '脂肪分解、FFA', alpha: '升糖素', gut: 'GLP-1、GIP、DPP-4', kidney: 'SGLT2、腎閾值', brain: '中樞食慾調控' };
     const deep = (t2, inner, attrs) => `<details class="deep" ${attrs || ''}><summary>${t2}</summary><div class="deepb">${inner}</div></details>`;
     const stepLi = (k, i) => l.steps[k] ? `<li><b class="sn">${i + 1}</b><div><b>${DM.stepLabels[i][1]}</b>${lay(l.steps[k])}</div></li>` : '';
@@ -607,7 +606,6 @@
         </div>
         ${deep('調控的荷爾蒙與參與的受體、酵素', `<p><b>荷爾蒙與神經調控：</b>${esc(m.reg)}</p><p><b>相關細胞、受體與酵素：</b>${esc(m.players)}</p>`)}
         ${deep(`完整推理：${esc(l.title)}（十二步）`, steps, `id="L-${l.id}" data-lesson="${l.id}"`)}
-        ${t ? deep(`進階講義：${esc(t.title)}`, `<p>${fmt(pick(t))}</p>`) : ''}
         <div class="row" style="margin-top:10px"><button type="button" class="btn small" data-o3="selnext">下一項：${esc(M.mech[ORDER[(ORDER.indexOf(id) + 1) % 8]].short)} →</button></div>
       </section>`;
   }
@@ -638,8 +636,7 @@
       <p class="note">讀完 3.1–3.5，在 3.5 最後回來作答。</p>
       ${deep('深入了解：為什麼糖尿病的血糖不會無限上升？', ui().layered(DM.pool.higher))}
       ${deep('閱讀前須知：這個模型的限制', `<ul>${M.cautions.map(c => `<li>${c}</li>`).join('')}</ul>`)}`;
-    const s3 = `<div id="o3-detail">${detailInner()}</div>
-      ${deep('基礎講義：空腹與餐後、胰島素與升糖素', DM.physTopics.filter(t => t.id === 'overview' || t.id === 'hormones').map(t => `<section id="t-${t.id}" class="panel" style="margin:12px 0"><h4 style="margin-top:0">${t.title}</h4><p>${ui().fmt(ui().pick(t))}</p></section>`).join(''))}`;
+    const s3 = `<div id="o3-detail">${detailInner()}</div>`;
     const s4 = `<h3 style="margin-top:0">跨器官的兩種「毒性」</h3>
       <div class="grid2">${M.tox.map(x => `<div class="panel o3tox"><b>${esc(x.t)}</b>${ui().layered({ L: x.L, S: x.S })}</div>`).join('')}</div>
       <div class="okbox" style="margin-top:14px"><b>這不是八個獨立的問題。</b>缺陷之間互為因果，形成惡性循環：<b>脂肪酸</b>讓肝與肌肉更阻抗、β 細胞更吃力；<b>高血糖</b>本身（糖毒性）讓 β 細胞更差、阻抗更重；β 衰退與 α 失控讓<b>胰島素／升糖素比例</b>失衡、肝臟產糖更多。下方選一條故事線逐步播放。</div>

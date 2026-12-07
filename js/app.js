@@ -766,7 +766,6 @@
 
   /* ---------- 搜尋 ---------- */
   const index = [];
-  DM.physTopics.forEach(t => index.push({ t: t.title, s: 'Module 3 進階講義', h: '#octet', x: plain([t.L, t.S, t.C].join(' ')) }));
   DM.lessons.forEach(l => index.push({ t: l.title, s: 'Module 3 分子機轉概念課', h: '#learn-' + l.id, x: plain(l.oneLine + JSON.stringify(l.steps) + JSON.stringify(l.stages)) }));
   DM.metaphors.forEach(m => index.push({ t: m.m, s: '比喻系統', h: '#physiology', x: m.real + m.limit }));
   DM.confusables.forEach(c => index.push({ t: c.t, s: '易混淆比較', h: '#review', x: plain(JSON.stringify(c)) }));
