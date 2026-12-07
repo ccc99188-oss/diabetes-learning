@@ -595,3 +595,18 @@ g.m1o:focus-visible .hit,g.m1o:hover .hit{stroke:var(--teal);stroke-width:2;stro
 .o3scen{margin-bottom:12px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
 .o3scen p{margin:0 0 6px}
 .o3scen .o3scent{margin:8px 0 0;color:var(--ink)}
+
+/* ---- 3.6 Lab：圖左、設定在右側欄 ---- */
+.o3lab2{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+.o3labside{display:flex;flex-direction:column;gap:12px;position:sticky;top:110px;max-height:calc(100vh - 130px);overflow:auto;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.o3labside .o3bg{font-size:14px}
+.o3lh{margin:0 0 6px;font-weight:700}
+.o3labside .o3scent{margin:8px 0 0;font-size:14px}
+.o3pre{margin:8px 0 0;font-size:13px;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.o3labsum{margin-top:10px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);border-left:4px solid var(--drug)}
+.o3labsum p{margin:4px 0}
+.o3chg{color:var(--drug);font-weight:700}
+@keyframes o3fl{0%,100%{opacity:1}50%{opacity:.2}}
+.o3lab [data-lk].fl{animation:o3fl .55s ease-in-out 3}
+.o3lab [data-lk].flr{filter:drop-shadow(0 0 3px var(--drug))}
+@media (max-width:1180px){.o3lab2{grid-template-columns:minmax(0,1fr)}.o3labside{position:static;max-height:none;order:-1}}
