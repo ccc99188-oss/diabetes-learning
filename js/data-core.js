@@ -60,7 +60,7 @@ DM.flows = [
   { id: 'ffa2', from: 'fat', to: 'muscle', kind: 'ffa', label: '脂肪酸流向肌肉', nf: 0.8, pf: 0.2, df: 2.0, dp: 1.6, defect: 'fat' }
 ];
 
-/* ---------- Module 2：八重奏 ---------- */
+/* ---------- Module 3：八重奏 ---------- */
 DM.octet = [
   {
     id: 'beta', n: 1, title: 'β 細胞胰島素分泌下降',
@@ -154,7 +154,7 @@ DM.octet = [
 DM.octetById = {};
 DM.octet.forEach(o => { DM.octetById[o.id] = o; });
 
-/* 惡性循環：節點與箭頭（用於 Module 2 循環圖） */
+/* 惡性循環：節點與箭頭（用於 Module 3 循環圖） */
 DM.cycle = [
   { from: '胰島素阻抗', to: 'β 細胞代償性過勞', note: '需要分泌更多胰島素' },
   { from: 'β 細胞代償性過勞', to: '胰島素相對不足', note: '第一相分泌先消失' },

@@ -385,7 +385,7 @@
       <div class="ans" hidden><p>${fmt(r.a)}</p><div class="row"><button type="button" class="btn small" data-rc="ok">我答對了</button><button type="button" class="btn small ghost" data-rc="no">沒想起來（加入錯題）</button></div></div></div>`;
   }
 
-  /* ---------- Module 3 藥物 ---------- */
+  /* ---------- Module 4 藥物 ---------- */
   function vDrugs() {
     return `<h1>Module 4　糖尿病藥物作用機轉</h1>
     <p class="lede">每一類藥都用同樣的 14 項架構學習。先看下表抓住輪廓，再點進各藥物頁看機轉動畫與細節。</p>
@@ -435,7 +435,7 @@
     </div>`;
   }
 
-  /* ---------- Module 4 合併治療 ---------- */
+  /* ---------- Module 5 合併治療 ---------- */
   const pathwayGroups = [
     { ids: ['glp1ra', 'tirzepatide', 'dpp4i'], t: '腸泌素路徑' },
     { ids: ['su', 'glinide'], t: 'SUR1／K-ATP 促泌' }
@@ -496,7 +496,7 @@
     ${res}${doneBtn('combo')}`;
   }
 
-  /* ---------- Module 5 臨床決策模擬 ---------- */
+  /* ---------- Module 6 臨床決策模擬 ---------- */
   function simForm(p) {
     const num = (id, label, step, min, max, unit) => `<label for="s-${id}">${label}<input id="s-${id}" type="number" step="${step}" min="${min}" max="${max}" value="${p[id]}" data-sim="${id}"> </label>`;
     const sel = (id, label, opts) => `<label for="s-${id}">${label}<select id="s-${id}" data-sim="${id}">${opts.map(o => `<option value="${o[0]}" ${p[id] === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></label>`;
@@ -766,16 +766,18 @@
 
   /* ---------- 搜尋 ---------- */
   const index = [];
-  DM.lessons.forEach(l => index.push({ t: l.title, s: 'Module 3 分子機轉概念課', h: '#learn-' + l.id, x: plain(l.oneLine + JSON.stringify(l.steps) + JSON.stringify(l.stages)) }));
+  /* 搜尋用文字：只取資料裡的字串值，不露出 JSON 的鍵名與符號 */
+  const flat = o => { const out = []; const walk = v => { if (typeof v === 'string') out.push(v); else if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') Object.values(v).forEach(walk); }; walk(o); return out.join(' '); };
+  DM.lessons.forEach(l => index.push({ t: l.title, s: 'Module 3 分子機轉概念課', h: '#learn-' + l.id, x: plain(l.oneLine + ' ' + flat(l.steps) + ' ' + flat(l.stages)) }));
   DM.metaphors.forEach(m => index.push({ t: m.m, s: '比喻系統', h: '#physiology', x: m.real + m.limit }));
-  DM.confusables.forEach(c => index.push({ t: c.t, s: '易混淆比較', h: '#review', x: plain(JSON.stringify(c)) }));
-  DM.chains.forEach(c => index.push({ t: '推理鏈：' + c.title, s: '複習', h: '#learn-' + c.lesson, x: plain(JSON.stringify(c.levels)) }));
+  DM.confusables.forEach(c => index.push({ t: c.t, s: '易混淆比較', h: '#review', x: plain(flat(c)) }));
+  DM.chains.forEach(c => index.push({ t: '推理鏈：' + c.title, s: '複習', h: '#learn-' + c.lesson, x: plain(flat(c.levels)) }));
   index.push({ t: '血糖動態水池模擬器', s: 'Module 2', h: '#pool', x: '水池 流入 流出 平衡 模擬 空腹 餐後 運動 類固醇 胰島素阻抗' });
-  DM.octet.forEach(o => index.push({ t: o.title, s: 'Module 2 八重奏', h: '#octet-' + o.id, x: plain(JSON.stringify(o)) }));
-  DM.drugs.forEach(d => index.push({ t: d.name + '（' + d.zh + '）', s: 'Module 3 藥物', h: '#drug-' + d.id, x: plain(JSON.stringify(d)) }));
+  DM.octet.forEach(o => index.push({ t: o.title, s: 'Module 3 八重奏', h: '#octet-' + o.id, x: plain(flat(o)) }));
+  DM.drugs.forEach(d => index.push({ t: d.name + '（' + d.zh + '）', s: 'Module 4 藥物', h: '#drug-' + d.id, x: plain(flat(d)) }));
   DM.studies.forEach(s => index.push({ t: s.name + '（' + s.year + '）', s: '臨床試驗', h: '#evidence', x: s.pop + s.finding + s.journal }));
   DM.guidelines.forEach(g => index.push({ t: g.name, s: '指引', h: '#evidence', x: g.org }));
-  index.push({ t: '合併治療探索器', s: 'Module 4', h: '#combo', x: '合併 互補 重疊 combination' }, { t: '臨床決策模擬器', s: 'Module 5', h: '#sim', x: '病例 模擬 個人化 決策' }, { t: '測驗、字卡、錯題、書籤', s: '複習', h: '#review', x: 'quiz flashcard 錯題 書籤 進度' });
+  index.push({ t: '合併治療探索器', s: 'Module 5', h: '#combo', x: '合併 互補 重疊 combination' }, { t: '臨床決策模擬器', s: 'Module 6', h: '#sim', x: '病例 模擬 個人化 決策' }, { t: '測驗、字卡、錯題、書籤', s: '複習', h: '#review', x: 'quiz flashcard 錯題 書籤 進度' });
   const sBox = $('#search'), sIn = $('#search-input'), sRes = $('#search-results');
   function openSearch() { sBox.hidden = false; sIn.value = ''; sRes.innerHTML = ''; sIn.focus(); }
   function closeSearch() { sBox.hidden = true; }

@@ -1,4 +1,4 @@
-/* Module 4：合併治療規則
+/* Module 5：合併治療規則
    verdict：common 常用且有依據｜useful 機轉互補、可考慮｜caution 可用但需注意｜avoid 不建議
    原則：不依「涵蓋的機轉數量」評優劣；沒有合併療效證據時不預測實際療效。 */
 window.DM = window.DM || {};
