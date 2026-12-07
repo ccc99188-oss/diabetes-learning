@@ -2,7 +2,6 @@
    ─ 主圖：同一張人體構圖，切換 三重奏／四重奏／八重奏 × 正常／病理／交互作用／藥物，另有記憶模式
    ─ 八項缺陷：正常｜異常｜藥物 三格並排比較圖（原創 SVG 細胞插畫）＋四階段教學
    ─ 因果網絡：可逐步播放、暫停、重播；實線＝強實證、虛線＝間接效應、點線＝假說
-   ─ Pathophysiology Lab：定性模型，不計分、不預測血糖或療效
    ─ 記憶與臨床推理：空白人體圖、配對、正常／異常辨識、因果排序、機轉⇄藥物、病例、錯題復習
    依賴 app.js 提供的 DM.ui（fmt、pick、esc、S、markWrong…）。 */
 (function () {
@@ -19,8 +18,8 @@
 
   /* ---------- 狀態（存在 localStorage，與其他模組分開） ---------- */
   const load = () => { try { return JSON.parse(localStorage.getItem('dm-o3') || 'null') || {}; } catch (e) { return {}; } };
-  const st = Object.assign({ stage: 3, view: 'p', drug: 'metformin', sel: 'beta', tab: 'n', mdrug: {}, mem: false, rev: [], chain: 'ffa', lab: { def: ['liver', 'muscle'], drugs: [] }, qtab: 'blank' }, load());
-  const persist = () => { try { localStorage.setItem('dm-o3', JSON.stringify({ stage: st.stage, view: st.view, drug: st.drug, sel: st.sel, tab: st.tab, mdrug: st.mdrug, chain: st.chain, lab: st.lab, qtab: st.qtab })); } catch (e) { /* 無法儲存時只在本次有效 */ } };
+  const st = Object.assign({ stage: 3, view: 'p', drug: 'metformin', sel: 'beta', tab: 'n', mdrug: {}, mem: false, rev: [], chain: 'ffa', qtab: 'blank' }, load());
+  const persist = () => { try { localStorage.setItem('dm-o3', JSON.stringify({ stage: st.stage, view: st.view, drug: st.drug, sel: st.sel, tab: st.tab, mdrug: st.mdrug, chain: st.chain, qtab: st.qtab })); } catch (e) { /* 無法儲存時只在本次有效 */ } };
   if (!M.chains.find(c => c.id === st.chain)) st.chain = 'ffa';
   const net = { i: null, playing: false, timer: null };
   let newIds = [];
@@ -405,101 +404,6 @@
   }
 
   /* ======================================================================
-     4. Pathophysiology Lab（定性）
-     ====================================================================== */
-  function labModel(def, drugs) {
-    const has = k => def.includes(k);
-    const ch = {};
-    const mk = (key, dir, reasons) => { ch[key] = { dir: reasons.length ? dir : 0, reasons, drug: null, extra: [] }; };
-    mk('hgp', 1, ['liver', 'alpha', 'fat', 'beta'].filter(has));
-    mk('reab', 1, ['kidney'].filter(has));
-    mk('mus', -1, ['muscle', 'fat', 'beta'].filter(has));
-    mk('ffa', 1, ['fat', 'beta'].filter(has));
-    mk('ins', -1, ['beta'].filter(has));
-    mk('inc', -1, ['gut'].filter(has));
-    mk('gcg', 1, ['alpha'].filter(has));
-    mk('app', 1, ['brain'].filter(has));
-    mk('urine', 0, []);
-    if (!has('beta') && ['liver', 'muscle', 'fat'].some(has)) { ch.ins.dir = 1; ch.ins.comp = true; }
-    if (has('kidney')) { ch.urine.dir = -1; ch.urine.reasons = ['kidney']; }
-    drugs.forEach(d => {
-      Object.keys(ch).forEach(k => {
-        const c = ch[k]; if (!c.reasons.length) return;
-        if (d === 'sglt2i' && ['hgp', 'gcg', 'ffa'].includes(k)) return;
-        const lv = Math.max(0, ...c.reasons.map(r => (coverOf(d, r) || [0])[0]));
-        if (lv) { c.drug = c.drug ? c.drug : []; c.drug.push([d, lv]); }
-      });
-      if (d === 'sglt2i') { ch.urine.dir = 1; ch.urine.drugOnly = true; ch.urine.drug = [[d, 2]]; ch.hgp.extra.push('SGLT2i：升糖素與肝臟產糖代償性↑'); ch.gcg.extra.push('SGLT2i：升糖素代償性↑'); }
-      if (d === 'su' || d === 'glinide') ch.ins.extra.push(abbr(d) + '：不依血糖刺激分泌（低血糖風險）');
-      if (d === 'insulin') ch.ins.extra.push('外源胰島素補充（低血糖、體重↑）');
-    });
-    const ir = ['liver', 'muscle', 'fat'].some(has);
-    let bg;
-    if (!def.length) bg = { k: 'n', t: '平衡', d: '流入與流出由胰島素與升糖素即時調整，血糖維持在狹窄範圍。' };
-    else if (!has('beta')) bg = { k: 'c', t: '代償中', d: ir ? 'β 細胞若能增加分泌（高胰島素血症）代償，血糖可能仍接近正常：這是胰島素阻抗的代償期。加上「β 細胞」缺陷，看看會發生什麼。' : (has('kidney') && def.length === 1 ? '腎臟再吸收增加本身不會引起高血糖，主要是「維持」已存在的高血糖。' : '單一調控缺陷時，正常的 β 細胞仍可部分代償；高血糖需要 β 細胞代償失敗。') };
-    else bg = { k: 'h', t: '傾向高血糖', d: def.length > 1 ? '胰島素阻抗或其他缺陷加上 β 細胞無法代償 → 流入無法被壓低、流出無法增加。' : '胰島素分泌不足本身即造成流入抑制不足、流出下降。' };
-    const edges = M.edges.filter(e => e.need.every(has));
-    return { ch, bg, edges };
-  }
-  const chName = { hgp: '肝臟產糖', reab: '腎臟再吸收', mus: '肌肉攝糖', ffa: '脂肪酸 FFA', ins: '胰島素作用', inc: '腸泌素效應', gcg: '升糖素', app: '食慾／體重', urine: '尿糖排出' };
-  const dirWord = (c, k) => k === 'ins' && c.comp ? '代償性↑' : c.dir > 0 ? '增加' : c.dir < 0 ? (k === 'urine' ? '受限' : k === 'ins' ? '相對不足' : '減少') : '正常';
-  function labSvg(def, drugs, compact) {
-    const p = P('lab'), m = labModel(def, drugs), ch = m.ch;
-    const col = c => c.drug || c.drugOnly ? C.drug : c.dir ? C.path : C.glucose;
-    const wd = c => c.dir > 0 ? 9 : c.dir < 0 ? 2.4 : 5;
-    const lane = (k, d, lx, ly, anchorEnd, isG) => {
-      const c = ch[k]; const w = k === 'urine' ? (c.drugOnly ? 9 : 1.6) : c.drug && c.dir && !c.drugOnly ? (c.dir > 0 ? 6.5 : 3.6) : wd(c);
-      const id = `${p}-${k}`;
-      const halo = c.dir ? `<path d="${d}" stroke="${c.drug ? C.drug : C.path}" stroke-width="${w + 9}" opacity=".18" fill="none" stroke-linecap="round"${c.drug && !c.drugOnly ? ' stroke-dasharray="6 4"' : ''}/>` : '';
-      const s = k === 'urine' && !c.drugOnly ? (c.dir < 0 ? '受限（閾值上調）' : '≈0（低於腎閾值）') : c.drug && !c.drugOnly ? `${dirWord(c, k)}・藥：部分改善` : c.drugOnly ? '藥物增加尿糖' : dirWord(c, k);
-      return `<g data-lk="${k}" data-info="${esc(chName[k] + '：' + s + (c.reasons.length ? '（來源：' + c.reasons.map(r => M.mech[r].short).join('、') + '）' : ''))}">${halo}<path id="${id}" d="${d}" stroke="${isG === false ? col(c) : C.glucose}" stroke-width="${w}" fill="none" stroke-linecap="round"${k === 'urine' && !c.drugOnly ? ' stroke-dasharray="4 4"' : ''} marker-end="url(#${p}-a-${isG === false ? (c.drug ? 'drug' : c.dir ? 'path' : 'ink') : 'glc'})"/>${isG !== false && !compact && !(k === 'urine' && !c.drugOnly) ? A.particles(p, id, c.dir > 0 ? 3 : c.dir < 0 ? 1 : 2, 2.6) : ''}
-        ${tx(lx, ly, chName[k], 'tl', { a: anchorEnd ? 'end' : 'start', w: 700 })}${tx(lx, ly + 15, (c.dir || c.drugOnly ? (c.drug && !c.drugOnly ? '' : c.dir > 0 ? '↑ ' : '↓ ') : '') + s, 'tl', { a: anchorEnd ? 'end' : 'start', f: c.drug || c.drugOnly ? C.drug : c.dir ? C.path : 'var(--muted)', w: c.dir ? 700 : 400 })}</g>`;
-    };
-    const bgc = m.bg.k === 'h' ? C.path : m.bg.k === 'c' ? '#b07a12' : C.normal;
-    return `<svg class="o3 o3lab art" viewBox="0 0 440 420" role="img" aria-label="Pathophysiology Lab 定性模型">${A.defs(p)}
-      ${A.liver(p, 56, 120, .44)}${A.gut(p, 56, 214, .4)}${A.kidney(p, 50, 306, .44)}
-      ${A.muscle(p, 392, 130, .44)}${A.brain(p, 392, 222, .44)}${A.bladder(p, 220, 384, .8)}${A.fat(p, 392, 316, .5)}
-      ${lane('hgp', 'M92,132 Q150,150 176,186', 96, 100)}
-      <g data-info="腸道吸收（示意固定的進食量）"><path id="${p}-meal" d="M92,214 L170,214" stroke="${C.glucose}" stroke-width="5" fill="none" stroke-linecap="round" marker-end="url(#${p}-a-glc)"/>${tx(96, 244, '腸道吸收', 'tl', { w: 700 })}${tx(96, 258, '（示意進食）', 'tl', { f: 'var(--muted)' })}</g>
-      ${lane('reab', 'M84,300 Q150,280 178,244', 74, 340)}
-      ${lane('mus', 'M262,190 Q320,150 360,140', 304, 104, false)}
-      <g data-info="大腦用糖不需要胰島素"><path d="M268,216 L350,220" stroke="${C.glucose}" stroke-width="4" fill="none" marker-end="url(#${p}-a-glc)"/>${tx(296, 250, '大腦用糖', 'tl', { w: 700 })}</g>
-      ${lane('urine', 'M220,262 L220,354', 232, 304)}
-      ${(() => { const c = ch.ffa; const on = c.dir > 0; const cc = c.drug ? C.drug : on ? C.path : 'var(--muted)'; return `<g data-lk="ffa" data-info="${esc('游離脂肪酸：' + dirWord(c, 'ffa') + (c.reasons.length ? '（來源：' + c.reasons.map(r => M.mech[r].short).join('、') + '）' : ''))}"><rect x="300" y="352" width="132" height="40" rx="8" fill="var(--bg)" stroke="${C.ffa}" stroke-width="1.4"/>${ffaMol(308, 368, .7)}<text x="340" y="368" class="tl" font-weight="700" fill="${C.ffa}">脂肪酸 FFA</text><text x="308" y="385" class="tl" font-weight="700" fill="${cc}">${on ? (c.drug ? '↑ 藥：部分改善' : '↑ → 肝・肌・β') : '正常'}</text></g>${on ? `${ffaMol(70, 158, .6)}<text x="96" y="162" class="tl" fill="${C.ffa}" font-weight="700">FFA</text>${ffaMol(352, 168, .6)}<text x="378" y="172" class="tl" fill="${C.ffa}" font-weight="700">FFA</text>` : ''}`; })()}
-      <g><circle cx="220" cy="214" r="48" fill="url(#${p}-vessel)" stroke="#c9534a" stroke-width="3" filter="url(#${p}-sh)"/>
-        <text x="220" y="206" text-anchor="middle" class="hubt">血糖</text><text x="220" y="226" text-anchor="middle" class="hubs" fill="${bgc}" font-weight="700">${m.bg.t}</text></g>
-      <g transform="translate(126,22)">${['ins', 'gcg', 'inc', 'app'].map((k, i) => { const c = ch[k]; const cc = c.drug ? C.drug : c.dir || c.comp ? C.path : C.normal; const hue = { ins: C.insulin, gcg: C.glucagon, inc: C.incretin, app: '#8a5a7a' }[k]; return `<g transform="translate(${i * 70},0)" data-lk="${k}" data-info="${esc(chName[k] + '：' + dirWord(c, k) + (c.extra.length ? '；' + c.extra.join('；') : ''))}"><rect x="-4" y="-14" width="66" height="44" rx="8" fill="var(--bg)" stroke="${hue}" stroke-width="1.4"/><text x="29" y="2" text-anchor="middle" class="tl" fill="${hue}" font-weight="700">${{ ins: '胰島素', gcg: '升糖素', inc: '腸泌素', app: '食慾' }[k]}</text><text x="29" y="20" text-anchor="middle" class="tl" fill="${cc}" font-weight="700">${c.dir > 0 || c.comp ? '↑' : c.dir < 0 ? '↓' : '－'}${c.drug ? ' 藥' : ''}</text></g>`; }).join('')}</g>
-      ${disc(416, 440, '定性示意，不代表數值')}</svg>`;
-  }
-  function labOut(def, drugs) {
-    const m = labModel(def, drugs), ch = m.ch;
-    const li = (k) => { const c = ch[k]; return `<li><b>${chName[k]}：${dirWord(c, k)}</b>${c.reasons.length ? `　← ${c.reasons.map(r => `${NUM[M.mech[r].n]}${M.mech[r].short}`).join('、')}` : ''}${c.drug && !c.drugOnly ? `<br><span style="color:var(--drug)">藥物介入：${c.drug.map(x => `${abbr(x[0])}（${x[1] === 2 ? '主要' : '次要／間接'}）`).join('、')}</span>` : ''}${c.extra.length ? `<br><span style="color:var(--drug)">${c.extra.map(esc).join('；')}</span>` : ''}</li>`; };
-    const grp = [
-      ['葡萄糖流入增加', ['hgp', 'reab'].filter(k => ch[k].dir > 0)],
-      ['葡萄糖利用下降', ['mus', 'ffa'].filter(k => ch[k].dir)],
-      ['尿糖排泄受到限制', ['urine'].filter(k => ch[k].dir < 0 || ch[k].drugOnly)],
-      ['內分泌訊號異常', ['ins', 'gcg', 'inc', 'app'].filter(k => ch[k].dir || ch[k].comp)]
-    ];
-    const untreated = def.filter(d => !drugs.some(g => coverOf(g, d)));
-    const hitK = Object.keys(ch).filter(k => ch[k].drug && !ch[k].drugOnly);
-    const hit = hitK.map(k => `${chName[k]}（${ch[k].drug.map(x => abbr(x[0])).join('、')}）`).concat(ch.urine.drugOnly ? [`尿糖排出（${abbr('sglt2i')} 增加）`] : []);
-    let extras = [...new Set([].concat(...Object.keys(ch).map(k => ch[k].extra)))];
-    if (extras.includes('SGLT2i：升糖素與肝臟產糖代償性↑')) extras = extras.filter(x => x !== 'SGLT2i：升糖素代償性↑');
-    const chg = labChg ? `<p class="o3chg">剛才：${esc(labChg.act)} → ${labChg.keys.length ? esc(labChg.keys.map(k => chName[k]).join('、')) + ' 有變化' : '圖上沒有變化'}${labChg.bg ? `；血糖狀態：${esc(labChg.bg)}` : ''}</p>` : '';
-    const items = grp.filter(g => g[1].length).map(g => `<div><h4>${g[0]}</h4><ul>${g[1].map(li).join('')}</ul></div>`).join('')
-      + (m.edges.length ? `<div><h4>器官間的交互影響</h4><ul>${m.edges.map(e => `<li><b>${esc(M.nodes[e.a].name)} → ${esc(M.nodes[e.b].name)}</b>：${esc(e.lab)} <span class="ev ${({ S: 'ev-p', I: 'ev-i', H: 'ev-h' })[e.ev]}">${M.evStyle[e.ev].name}</span></li>`).join('')}</ul></div>` : '')
-      + (drugs.length ? `<div><h4>各藥作用在目前開啟的哪些缺陷</h4><p>${drugs.map(d => `<b>${esc(dname(d))}</b>：${Object.keys(DM.drugById[d].cover).filter(k => def.includes(k)).map(k => `${M.mech[k].short}（${DM.drugById[d].cover[k][0] === 2 ? '主要' : '次要'}）`).join('、') || '對目前開啟的缺陷沒有直接作用'}`).join('<br>')}</p></div>` : '');
-    return `<div class="o3labsum">${chg}
-        <p><b>藥物介入的環節：</b>${drugs.length ? (hit.length ? esc(hit.join('、')) : '對目前開啟的缺陷沒有直接作用') : '尚未加入藥物'}</p>
-        ${extras.length ? `<p><b>需注意的代償或風險：</b>${esc(extras.join('；'))}</p>` : ''}
-        ${drugs.length && def.length ? `<p><b>仍未被藥物介入的缺陷：</b>${untreated.length ? esc(untreated.map(d => M.mech[d].short).join('、')) : '沒有（不代表已經足夠）'}</p>` : ''}
-      </div>
-      ${items ? `<details class="deep"><summary>展開逐項說明</summary><div class="deepb o3labout">${items}</div></details>` : ''}
-      <p class="note">藥物介入只代表作用在這個環節、部分改善，不代表恢復正常；作用的機轉越多，不等於臨床療效越好，療效、低血糖、體重與心腎結局要看臨床試驗。本模型不預測血糖下降幅度。</p>`;
-  }
-
-
-  /* ======================================================================
      5. 記憶與臨床推理
      ====================================================================== */
   const Q = { blank: {}, blankChk: false, match: {}, matchChk: false, tf: {}, order: {}, orderChk: {}, dmIdx: 0, dmSel: [], dmChk: false, cs: {}, gen: {} };
@@ -639,53 +543,19 @@
     } else if (on === 'd') {
       const cv = DM.drugById[msel.id].cover; const by = lv => ORDER.filter(k => cv[k] && cv[k][0] === lv).map(k => NUM[M.mech[k].n] + M.mech[k].short).join('、') || '無';
       info = `<p style="margin:0"><b>${esc(dname(msel.id))}</b><br>主要作用：${by(2)}<br>次要／間接：${by(1)}</p>
-        <div class="row" style="margin-top:8px"><button type="button" class="btn small" data-o3="mlab" data-o3v="${msel.id}">到 Lab 試試：八重奏＋${esc(abbr(msel.id))} →</button><a class="btn small ghost" href="#drug-${msel.id}">Module 4 看這類藥</a></div>`;
+        <div class="row" style="margin-top:8px"><a class="btn small ghost" href="#drug-${msel.id}">Module 4 看這類藥</a><a class="btn small ghost" href="#pool">Module 2 模擬器試試</a><a class="btn small ghost" href="#combo">Module 5 看合併治療</a></div>`;
     }
     return `<div class="tbl o3dmap${on ? ' on' : ''}"><table><thead><tr><th>缺陷</th>${dcols.map(d => `<th><button type="button" class="o3mbtn" data-o3="mcol" data-o3v="${d}" aria-pressed="${on === 'd' && msel.id === d}">${esc(abbr(d))}</button></th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
       <div class="o3minfo">${info}</div>
       <p class="note" style="margin-top:6px">● 主要作用　○ 次要或間接作用</p>`;
   }
-  function labInner() {
-    const def = st.lab.def, drugs = st.lab.drugs, m = labModel(def, drugs);
-    const same = (a, b) => a.length === b.length && a.every(x => b.includes(x));
-    const cur = M.labScen.find(x => same(x.def, def) && same(x.drugs, drugs));
-    return `<div class="o3lab2">
-      <div class="o3labmain">
-        <div class="fig">${labSvg(def, drugs)}</div>
-        <div class="legend"><span><i style="background:${C.glucose}"></i>葡萄糖流向（粗＝增加、細＝減少）</span><span><i style="background:${C.path}"></i>異常＋↑↓</span><span><i style="background:${C.drug}"></i>藥物介入（虛線外暈）</span><span><i style="background:${C.ffa}"></i>FFA</span></div>
-        ${labOut(def, drugs)}
-      </div>
-      <aside class="o3labside" aria-label="Lab 設定">
-        <div><p class="o3lh">情境範例</p>
-          <div class="chips">${M.labScen.map((x, i) => `<button type="button" class="chip" data-o3="lscen" data-o3v="${x.id}" aria-pressed="${cur === x}">${i + 1}. ${esc(x.name)}</button>`).join('')}</div>
-          ${cur ? `<p class="o3scent">${esc(cur.t)}</p>` : ''}</div>
-        <div class="o3bg o3bg-${m.bg.k}"><b>未用藥時的血糖狀態：${m.bg.t}</b><br>${esc(m.bg.d)}${drugs.length ? '<br><b>加入藥物後：</b>只標示被介入的環節與代償，本模型不判斷血糖是否回到正常。' : ''}</div>
-        <div><p class="o3lh">病理缺陷（可複選）</p>
-          <div class="chips">${IDS.map(id => `<button type="button" class="chip o3def" data-o3="ldef" data-o3v="${id}" aria-pressed="${def.includes(id)}">${NUM[M.mech[id].n]} ${esc(M.mech[id].short)}</button>`).join('')}</div>
-          <p class="o3pre">快速設定：${[['3', '三重奏'], ['4', '四重奏'], ['8', '八重奏'], ['0', '全部關閉']].map(x => `<button type="button" class="btn small ghost" data-o3="lpre" data-o3v="${x[0]}">${x[1]}</button>`).join('')}</p></div>
-        <div><p class="o3lh">加入藥物（可複選）</p>
-          <div class="chips">${DM.drugOrder.map(id => `<button type="button" class="chip drugc" data-o3="ldrug" data-o3v="${id}" aria-pressed="${drugs.includes(id)}">${esc(abbr(id))}</button>`).join('')}</div></div>
-      </aside></div>`;
-  }
-  /* 記錄每次操作前後的差異：摘要顯示「剛才」，圖上閃一下有變化的環節 */
-  let labChg = null;
-  const labSig = c => JSON.stringify([c.dir, !!c.comp, (c.drug || []).map(x => x[0] + x[1]), !!c.drugOnly, c.extra]);
-  function labDo(act, fn) {
-    const a = labModel(st.lab.def, st.lab.drugs);
-    fn();
-    const b = labModel(st.lab.def, st.lab.drugs);
-    const keys = Object.keys(b.ch).filter(k => labSig(a.ch[k]) !== labSig(b.ch[k]));
-    labChg = { act, keys, bg: a.bg.t !== b.bg.t ? `${a.bg.t} → ${b.bg.t}` : '' };
-    persist(); refLab();
-    const cls = DM.reduceMotion() ? 'flr' : 'fl';
-    document.querySelectorAll('#o3-lab [data-lk]').forEach(g => { if (keys.includes(g.dataset.lk)) g.classList.add(cls); });
-  }
+
 
 
   function page() {
     const sec = (n, id, t, inner, q) => `<section class="o3sec" id="${id}"><h2><span class="o3num">${n}</span>${t}</h2>${q ? `<p class="m1q"><b>核心問題</b>${q}</p>` : ''}${inner}</section>`;
     const deep = (t, inner, open) => `<details class="deep"${open ? ' open' : ''}><summary>${t}</summary><div class="deepb">${inner}</div></details>`;
-    const navs = [['o3-s0', '開場'], ['o3-s31', '3.1 三重奏'], ['o3-s32', '3.2 四重奏'], ['o3-s33', '3.3 八重奏'], ['o3-s3', '3.4 分子機轉'], ['o3-s4', '3.5 惡性循環'], ['o3-s5', '3.6 藥物地圖・Lab'], ['o3-s6', '3.7 臨床推理']];
+    const navs = [['o3-s0', '開場'], ['o3-s31', '3.1 三重奏'], ['o3-s32', '3.2 四重奏'], ['o3-s33', '3.3 八重奏'], ['o3-s3', '3.4 分子機轉'], ['o3-s4', '3.5 惡性循環'], ['o3-s5', '3.6 藥物地圖'], ['o3-s6', '3.7 臨床推理']];
     const s0 = `<div class="m1recap"><b>Module 1 回顧</b>
         <ul><li>血糖是動態水池：<b>流入＝流出</b>時水位穩定。</li><li>空腹靠肝臟（與腎臟）放糖；餐後腸道流入，肌肉與肝臟吸收、儲存。</li><li>胰島素＝關流入＋開流出；升糖素＝開肝臟的流入。</li></ul>
         <a href="#physiology">忘了？回 Module 1（5–10 分鐘）→</a></div>
@@ -704,11 +574,8 @@
 
     const s5 = `<p>點一列缺陷，看哪些藥能介入；點一欄藥物，看它作用在哪裡。</p>
       <div id="o3-map">${mapInner()}</div>
-      <p class="note">這張圖只回答「作用在哪裡」；機轉互補不代表療效相加。各藥的詳細藥理、禁忌、副作用與臨床試驗，請到 <a href="#drugs">Module 4 藥物機轉</a>。</p>
-      <h3 id="o3-labsec">動手試：Pathophysiology Lab</h3>
-      <p class="note">自己開關缺陷、加入藥物，觀察流入、流出與訊號如何連動。定性教學模型：不計分、不預測真實血糖或藥物療效。</p>
-      <div id="o3-lab">${labInner()}</div>`;
-    const self = ['不看任何資料，說出三重奏的三個角色，以及為什麼「胰島素阻抗」之外還需要「β 細胞無法代償」才會高血糖。', '說明脂肪細胞為什麼是四重奏的「第四位」：FFA 分別對肝、肌、β 細胞做了什麼？', '說出八重奏多出的四項，並各用一句話說明它如何造成或維持高血糖。', '用「糖毒性」解釋：為什麼高血糖本身會讓高血糖更難控制？', '解釋為什麼 SGLT2i 與 GLP-1 RA 在機轉上互補（提示：升糖素與肝臟產糖的代償）。'];
+      <p class="note">這張圖只回答「作用在哪裡」；機轉互補不代表療效相加。各藥的詳細藥理、禁忌、副作用與臨床試驗，請到 <a href="#drugs">Module 4 藥物機轉</a>。</p>`;
+    const self = ['不看任何資料，說出三重奏的三個角色，以及為什麼「胰島素阻抗」之外還需要「β 細胞無法代償」才會高血糖。', '說明脂肪細胞為什麼是四重奏的「第四位」：FFA 分別對肝、肌、β 細胞做了什麼？', '說出八重奏多出的四項，並各用一句話說明它如何造成或維持高血糖。', '用「糖毒性」解釋：為什麼高血糖本身會讓高血糖更難控制？', '解釋為什麼 SGLT2i 與 GLP-1 RA 在機轉上互補（提示：升糖素與肝臟產糖的代償）。可到 <a href="#pool">Module 2 模擬器</a>做「試試看」第 4、5 題驗證。'];
     return `<h1>Module 3　第二型糖尿病八重奏</h1>
       <p class="lede">${ui().fmt('這一章回答：第二型糖尿病患者的血糖調控系統為什麼失常？從三個臨床問題出發，沿著模型的擴展（三重奏 → 四重奏 → 八重奏）深入到分子機轉與器官間的惡性循環。理論基礎是 DeFronzo 2009 年 Banting Lecture〈From the triumvirate to the ominous octet〉。[[g:banting]]')}</p>
       <nav class="o3nav" aria-label="本章段落">${navs.map(n => `<button type="button" class="chip" data-o3="go" data-o3v="${n[0]}">${n[1]}</button>`).join('')}</nav>
@@ -731,7 +598,6 @@
   };
   const goTo = id => { const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: DM.reduceMotion() ? 'auto' : 'smooth', block: 'start' }); };
   const refDet = () => ref('o3-detail', detailInner);
-  const refLab = () => ref('o3-lab', labInner);
   const refQuiz = () => ref('o3-quiz', quizInner);
   const refMap = () => ref('o3-map', mapInner);
   let growT = null;
@@ -752,12 +618,7 @@
     else if (a === 'netstep') { netStop(); const ch = M.chains.find(c => c.id === st.chain); const cur = net.i === null ? (+v > 0 ? -1 : ch.steps.length) : net.i; net.i = Math.max(0, Math.min(ch.steps.length - 1, cur + +v)); netRefresh(); }
     else if (a === 'netreplay') { netStop(); net.i = null; netPlay(); }
     else if (a === 'edge') { const ch = M.chains.find(c => c.id === st.chain); const k = ch.steps.indexOf(v); const ed = M.edges.find(x => x.id === v); if (k >= 0) { netStop(); net.i = k; netRefresh(); } else { const p = document.querySelector('.o3step'); if (p) p.innerHTML = `<b>${esc(ed.lab)}</b>（不在目前故事線）<br>${esc(ed.info)}`; } }
-    else if (a === 'ldef') { const on = st.lab.def.includes(v); labDo(`${on ? '關閉' : '開啟'}缺陷 ${NUM[M.mech[v].n]}${M.mech[v].short}`, () => { st.lab.def = on ? st.lab.def.filter(x => x !== v) : st.lab.def.concat(v); }); }
-    else if (a === 'ldrug') { const on = st.lab.drugs.includes(v); labDo(`${on ? '移除' : '加入'} ${dname(v)}`, () => { st.lab.drugs = on ? st.lab.drugs.filter(x => x !== v) : st.lab.drugs.concat(v); }); }
-    else if (a === 'lpre') { labDo('快速設定：' + ({ 3: '三重奏', 4: '四重奏', 8: '八重奏', 0: '全部關閉' })[v], () => { st.lab.def = v === '0' ? [] : stageIds(+v); }); }
-    else if (a === 'lscen') { const x = M.labScen.find(y => y.id === v); labDo('情境：' + x.name, () => { st.lab.def = x.def.slice(); st.lab.drugs = x.drugs.slice(); }); }
     else if (a === 'mrow' || a === 'mcol') { const k = a === 'mrow' ? 'm' : 'd'; if (msel.k === k && msel.id === v) { msel.k = null; msel.id = null; } else { msel.k = k; msel.id = v; } refMap(); }
-    else if (a === 'mlab') { labDo('從地圖帶入：八重奏＋' + dname(v), () => { st.lab.def = stageIds(8); st.lab.drugs = [v]; }); goTo('o3-labsec'); }
     else if (a === 'go') { const el = document.getElementById(v); if (el) el.scrollIntoView({ behavior: DM.reduceMotion() ? 'auto' : 'smooth', block: 'start' }); }
     else if (a === 'qtab') { st.qtab = v; if (v === 'wrong') { ui().S.wrong.filter(x => x.startsWith('o3-')).forEach(w => { const [, k, x, y] = w.split('-'); if (k === 'tf') delete Q.tf[x]; if (k === 'cs') delete Q.cs[x + '-' + y]; if (k === 'or') Q.orderChk[x] = false; delete Q.cs[w]; }); } persist(); refQuiz(); }
     else if (a === 'qchk') {
@@ -794,6 +655,5 @@
   };
   M.select = id => { if (M.mech[id]) { st.sel = id; persist(); } };
   M.after = deep => { if (deep) setTimeout(() => { const d = document.getElementById('o3c-' + st.sel); if (d) d.scrollIntoView({ block: 'start' }); }, 0); };
-  M.labSvg = labSvg;
   M.scene = scene;
 })();

@@ -314,11 +314,10 @@ svg.art text{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-
 .sf-lg{margin:6px 0 0;font-size:12.5px}.sf-lg svg{vertical-align:middle;margin-right:4px}
 /* 手機：細節多的插圖保持可讀寬度，改為左右滑動 */
 @media (max-width:560px){
-  .fig:has(svg.molfig),.fig:has(svg.poolsvg),.fig:has(svg.o3lab){overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .fig:has(svg.molfig),.fig:has(svg.poolsvg){overflow-x:auto;-webkit-overflow-scrolling:touch}
   .fig svg.molfig{min-width:600px}
   .fig svg.poolsvg{min-width:560px}
-  .fig svg.o3lab{min-width:520px}
-  .fig:has(svg.molfig)::after,.fig:has(svg.poolsvg)::after,.fig:has(svg.o3lab)::after{content:"← 左右滑動看完整圖解 →";display:block;position:sticky;left:0;text-align:center;font-size:12px;color:var(--muted);padding:4px 0}
+  .fig:has(svg.molfig)::after,.fig:has(svg.poolsvg)::after::after{content:"← 左右滑動看完整圖解 →";display:block;position:sticky;left:0;text-align:center;font-size:12px;color:var(--muted);padding:4px 0}
 }
 
 /* ===== Module 3 八重奏（重構版） ===== */
@@ -363,7 +362,6 @@ svg.art text{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-
 @media (max-width:760px){.o3pools{grid-template-columns:minmax(0,1fr)}}
 .o3ctl{display:flex;flex-direction:column;gap:6px;margin:8px 0}
 .o3ctl>div{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.o3lab-t{font-size:13px;font-weight:700;color:var(--muted);min-width:4.5em}
 .o3main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}
 .o3main>*{grid-column:1}
 .figwrap{min-width:0}
@@ -380,13 +378,6 @@ svg.art text{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-
 .o3box.st-p{background:var(--path-bg);border-left:4px solid var(--path)}
 .warnbox{background:var(--warn-bg);border-left:4px solid var(--warn)}.warnbox b{color:var(--warn)}
 .o3step{min-height:4.6em;background:var(--panel);border-radius:10px;padding:10px 14px;margin:8px 0}
-.o3labg{align-items:start}
-.o3labout h4{margin:12px 0 4px;font-size:15px}
-.o3labout ul{margin:0;padding-left:1.2em;font-size:14.5px}.o3labout li{margin:3px 0}
-.o3bg{border-radius:10px;padding:10px 14px}
-.o3bg-n{background:var(--teal-bg);border-left:4px solid var(--teal)}
-.o3bg-c{background:var(--warn-bg);border-left:4px solid var(--warn)}
-.o3bg-h{background:var(--path-bg);border-left:4px solid var(--path)}
 .o3tabs{margin-bottom:10px}
 .o3q2{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:16px;align-items:start}
 @media (max-width:760px){.o3q2{grid-template-columns:minmax(0,1fr)}}
@@ -579,7 +570,7 @@ g.m1o:focus-visible .hit,g.m1o:hover .hit{stroke:var(--teal);stroke-width:2;stro
 .o3net2 .o3step{margin:0;min-height:4.5em}
 @media (max-width:1180px){.o3net2{grid-template-columns:minmax(0,1fr)}.o3netside{position:static}.o3chs{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}}
 
-/* ---- 3.6 可點的藥物地圖與 Lab 情境 ---- */
+/* ---- 3.6 可點的藥物地圖 ---- */
 .o3dmap .o3mbtn{all:unset;cursor:pointer;padding:3px 6px;border-radius:6px;font-weight:700;white-space:nowrap;font-size:13px}
 .o3dmap tbody .o3mbtn{font-size:14px}
 .o3dmap .o3mbtn:hover{background:var(--teal-bg)}
@@ -592,21 +583,4 @@ g.m1o:focus-visible .hit,g.m1o:hover .hit{stroke:var(--teal);stroke-width:2;stro
 .o3dmap tr.sel td{background:color-mix(in srgb,var(--drug) 6%,transparent)}
 .o3dmap td.hi{opacity:1;background:color-mix(in srgb,var(--drug) 14%,transparent)}
 .o3minfo{margin-top:10px;padding:10px 14px;border-radius:10px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--drug);min-height:3em}
-.o3scen{margin-bottom:12px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
-.o3scen p{margin:0 0 6px}
-.o3scen .o3scent{margin:8px 0 0;color:var(--ink)}
 
-/* ---- 3.6 Lab：圖左、設定在右側欄 ---- */
-.o3lab2{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
-.o3labside{display:flex;flex-direction:column;gap:12px;position:sticky;top:110px;max-height:calc(100vh - 130px);overflow:auto;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
-.o3labside .o3bg{font-size:14px}
-.o3lh{margin:0 0 6px;font-weight:700}
-.o3labside .o3scent{margin:8px 0 0;font-size:14px}
-.o3pre{margin:8px 0 0;font-size:13px;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
-.o3labsum{margin-top:10px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);border-left:4px solid var(--drug)}
-.o3labsum p{margin:4px 0}
-.o3chg{color:var(--drug);font-weight:700}
-@keyframes o3fl{0%,100%{opacity:1}50%{opacity:.2}}
-.o3lab [data-lk].fl{animation:o3fl .55s ease-in-out 3}
-.o3lab [data-lk].flr{filter:drop-shadow(0 0 3px var(--drug))}
-@media (max-width:1180px){.o3lab2{grid-template-columns:minmax(0,1fr)}.o3labside{position:static;max-height:none;order:-1}}
