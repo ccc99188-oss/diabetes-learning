@@ -414,3 +414,59 @@ svg.art text{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-
 .fig.nolab .o3 .cap{opacity:0}
 .chip.o3def{color:var(--path);border-color:var(--path)}.chip.o3def[aria-pressed=true]{background:var(--path);border-color:var(--path);color:#fff}
 @media (max-width:720px){.o3nav{position:static}}
+
+/* ===== Module 1 精簡版／Module 3 開場與 3.x 架構 ===== */
+.o3num{width:auto;min-width:30px;padding:0 9px;border-radius:15px;font-size:15px}
+.m1sec{scroll-margin-top:110px}
+.o3sec{scroll-margin-top:110px}
+.m1q{margin:4px 0 14px;padding:8px 12px;border-left:4px solid var(--teal);background:var(--panel);border-radius:0 10px 10px 0}
+.m1q>b{display:inline-block;font-size:12px;letter-spacing:.05em;color:var(--teal);margin-right:10px;padding:1px 8px;border:1px solid var(--teal);border-radius:10px;vertical-align:1px}
+.m1parts{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:6px}
+.m1parts li{display:grid;grid-template-columns:4.2em 1fr;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.m1parts b{color:var(--navy)}
+details.deep{margin:14px 0;border:1px dashed var(--line);border-radius:12px;padding:6px 14px;background:var(--panel)}
+details.deep>summary{cursor:pointer;min-height:36px;display:flex;align-items:center;font-weight:700;color:var(--navy)}
+details.deep>summary::before{content:"＋";display:inline-grid;place-items:center;width:22px;height:22px;margin-right:8px;border-radius:50%;background:var(--navy);color:var(--bg);font-size:13px;flex:none}
+details.deep[open]>summary::before{content:"－"}
+.deepb{padding:4px 0 8px}
+.deepb .tbl{margin:10px 0}
+.m1orgfig svg{max-width:880px;margin:0 auto}
+g.m1o{cursor:pointer}
+g.m1o:focus{outline:none}
+g.m1o:focus-visible .hit,g.m1o:hover .hit{stroke:var(--teal);stroke-width:2;stroke-dasharray:4 3}
+.m1cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin-top:8px}
+.m1card{display:flex;flex-direction:column;gap:4px;text-align:left;padding:10px 12px;border:1px solid var(--line);border-left:5px solid var(--oc);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;cursor:pointer;min-height:44px}
+.m1card:hover{background:var(--panel)}
+.m1card.sel{background:var(--panel);box-shadow:0 0 0 2px var(--oc)}
+.m1ct{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.m1ct b{font-size:16px;color:var(--oc)}
+.m1cx{font-size:14.5px;line-height:1.6}
+.m1role{font-size:12px;font-weight:700;color:#fff;padding:1px 9px;border-radius:9px}
+.m1role.r0{background:#b07a00}.m1role.r1{background:#8a6010}.m1role.r2{background:#3f7f86}.m1role.r3{background:#0f7f86}
+.m1horm .fig{padding:0;overflow:hidden}
+.m1key{margin:10px 0}
+.m1key li{margin:4px 0}
+.m1banner{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 14px;border-radius:12px;margin-bottom:10px;animation:m1fade .45s ease}
+.m1banner b{font-size:19px}
+.m1banner span{font-size:14px;color:var(--muted)}
+.m1-nf{background:light-dark(#eaf0fb,#17243a);border:1px solid light-dark(#b9c8e6,#2f4466)}
+.m1-pf{background:light-dark(#fdf3dc,#2c2412);border:1px solid light-dark(#ecd39a,#5c4a20)}
+#m1-mode .causal{animation:m1fade .45s ease}
+@keyframes m1fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+:root[data-motion=reduce] .m1banner,:root[data-motion=reduce] #m1-mode .causal{animation:none}
+@media (prefers-reduced-motion:reduce){.m1banner,#m1-mode .causal{animation:none}}
+.m1recap{padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin-bottom:12px}
+.m1recap ul{margin:6px 0}
+.o3clin{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
+.o3clin .card{display:flex;flex-direction:column;gap:6px}
+.o3cq{font-weight:700;font-size:16.5px;margin:0}
+.o3cq .o3num{font-size:13px;min-width:26px;height:26px}
+.o3pts{margin:6px 0 10px;padding-left:20px}
+.o3pts li{margin:3px 0}
+.o3molmap{margin:0 0 12px}
+.o3molmap .chip small{color:var(--muted)}
+.o3tox{margin:0}
+.o3dmap table{min-width:640px}
+.o3dmap td.c{text-align:center;font-size:17px;color:var(--drug)}
+.o3dmap th{font-size:13px;white-space:nowrap}
+@media (max-width:560px){.m1parts li{grid-template-columns:3.6em 1fr}.m1q>b{display:block;width:max-content;margin-bottom:4px}}

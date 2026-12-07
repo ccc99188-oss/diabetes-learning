@@ -55,7 +55,7 @@
   ];
   function renderNav(route) {
     const base = route.split('-')[0];
-    const cur = base === 'drug' ? 'drugs' : base === 'learn' ? 'physiology' : base;
+    const cur = base === 'drug' ? 'drugs' : base === 'learn' ? 'octet' : base;
     const pct = Math.round(S.done.length / modules.length * 100);
     $('#nav').innerHTML = `<a href="#home" class="${cur === 'home' ? 'on' : ''}"><span class="num">⌂</span>首頁與學習路徑</a>
       <div class="navprog">學習進度 ${S.done.length}/${modules.length}<div class="bar"><i style="width:${pct}%"></i></div></div>
@@ -95,9 +95,9 @@
         <h1>從致病機轉出發，<br>理解藥物如何互補</h1>
         <p class="lede">先在腦中建立「血糖動態水池」：流入、流出、水龍頭與控制訊號。接著看第二型糖尿病哪些水龍頭壞了、每一類藥轉的是哪一個、哪些藥合在一起能互補，最後回到眼前這一位病人。</p>
         <ol class="path">
-          <li><b>正常生理與水池模型</b>：七堂十二步概念課，從「這是什麼」推到臨床病例。</li>
+          <li><b>正常生理與水池模型</b>：5–10 分鐘建立全局觀：水池、器官分工、胰島素與升糖素、空腹與餐後。</li>
           <li><b>血糖水池模擬器</b>：切換空腹、餐後、運動、糖尿病與藥物，看水位怎麼變。</li>
-          <li><b>八重奏</b>：β、α、肝、肌、脂、腸、腎、腦，正常與異常並排比較。</li>
+          <li><b>八重奏</b>：三重奏 → 四重奏 → 八重奏，從臨床問題推到分子機轉與器官間的惡性循環。</li>
           <li><b>藥物機轉</b>：10 類藥物，統一 14 項學習架構，用藥前後動態比較。</li>
           <li><b>合併治療探索器</b>：選幾種藥，看已介入與未介入的缺陷、互補與重疊。</li>
           <li><b>臨床決策模擬</b>：調整病人條件，練習個人化的臨床推理。</li>
@@ -117,7 +117,7 @@
   /* ---------- Module 1 正常生理：以血糖動態水池為主軸 ---------- */
   const lessonOfOrgan = { beta: 'islet', alpha: 'islet', liver: 'liver', muscle: 'muscle', fat: 'fat', gut: 'incretin', kidney: 'kidney', brain: 'brain' };
   let physState = 'pf';
-  const openLessons = new Set(['liver']);
+  const openLessons = new Set();
   /* 三層文字：第一層一定顯示；第二、三層用 details，依學習深度預設展開 */
   function layered(o) {
     if (!o) return '';
@@ -136,7 +136,7 @@
         <button type="button" class="btn small ghost" data-chrev>先想一想，再看答案</button>
         <div class="ans" hidden><p>${fmt(l.a)}</p><p class="note">錯題解析：${fmt(l.why)}</p><div class="row"><button type="button" class="btn small" data-ch="ok">我答對了</button><button type="button" class="btn small ghost" data-ch="no">沒答出（加入錯題）</button></div></div></div>`).join('')}</div>`;
   }
-  function lessonBlock(l) {
+  function lessonBlock(l, inO3) {
     const steps = DM.stepLabels.map(([k, t], i) => l.steps[k] ? `<li><b class="sn">${i + 1}</b><div><b>${t}</b>${layered(l.steps[k])}</div></li>` : '').join('');
     return `<details class="lesson" id="L-${l.id}" data-lesson="${l.id}" ${openLessons.has(l.id) ? 'open' : ''}>
       <summary><span class="ltitle">${esc(l.title)}</span><span class="lone">${esc(l.oneLine)}</span></summary>
@@ -149,76 +149,88 @@
         </div>
         <h4>易混淆概念</h4>${l.confuse.map(id => confTable(DM.confById[id])).join('')}
         ${chainBlock(DM.chainById[l.chain])}
-        <p class="row" style="margin-top:12px">${l.octet.map(o => `<a class="btn small ghost" href="#octet-${o}" style="text-decoration:none">看八重奏：${DM.octetById[o].title}</a>`).join('')}<a class="btn small ghost" href="#pool" style="text-decoration:none">到水池模擬器試試</a></p>
+        ${inO3 ? '' : `<p class="row" style="margin-top:12px">${l.octet.map(o => `<a class="btn small ghost" href="#octet-${o}" style="text-decoration:none">看八重奏：${DM.octetById[o].title}</a>`).join('')}<a class="btn small ghost" href="#pool" style="text-decoration:none">到水池模擬器試試</a></p>`}
       </div></details>`;
+  }
+  /* Module 1 只回答「正常人體如何維持血糖」：五節、約 5–10 分鐘；分子機轉、病理與藥物移到 Module 3 */
+  let m1Sel = null, m1Timer = null;
+  const m1Name = { gut: '腸道', liver: '肝臟', kidney: '腎臟', muscle: '骨骼肌', brain: '大腦', fat: '脂肪組織', pancreas: '胰臟（β、α 細胞）' };
+  const m1Col = id => id === 'pancreas' ? '#b98a46' : DM.organById[id].color;
+  const m1Of = id => (id === 'beta' || id === 'alpha') ? 'pancreas' : id;
+  function m1Cards() {
+    return DM.m1.organs.map(o => `<button type="button" class="m1card${m1Sel === o.id ? ' sel' : ''}" data-m1o="${o.id}" aria-pressed="${m1Sel === o.id}" style="--oc:${m1Col(o.id)}"><span class="m1ct"><b>${m1Name[o.id]}</b><span class="m1role r${['流入', '雙向', '流出', '控制'].indexOf(o.role)}">${o.role}</span></span><span class="m1cx">${esc(o.t)}</span></button>`).join('');
+  }
+  function m1Mode() {
+    const m = DM.m1.modes[physState];
+    return `<div class="m1banner m1-${physState}"><b>${physState === 'nf' ? '🌙' : '🍚'} ${m.name}</b><span>${m.when}</span><span>${m.goal}</span></div>
+      <ol class="causal">${m.steps.map(x => `<li><b>${x[0]}</b>：${fmt(x[1])}</li>`).join('')}</ol>
+      <p class="note">${physState === 'nf' ? '切到「餐後」，看哪些箭頭變粗、哪些變細。' : '同一個肝臟：空腹時是流入，餐後變成流出（儲存）。'}</p>`;
+  }
+  function m1Refresh(what) {
+    if (what !== 'mode') { const f = $('#m1-org'); if (f) f.innerHTML = DM.m1fig.organ(m1Sel); const c = $('#m1-cards'); if (c) c.innerHTML = m1Cards(); }
+    if (what !== 'org') {
+      const f = $('#m1-bm'); if (f) f.innerHTML = DM.bodyMap({ state: physState, id: 'phys' });
+      const m = $('#m1-mode'); if (m) m.innerHTML = m1Mode();
+      $$('[data-phys]').forEach(b => b.setAttribute('aria-pressed', b.dataset.phys === physState));
+    }
+  }
+  function m1Stop() { clearInterval(m1Timer); m1Timer = null; const b = $('[data-m1auto]'); if (b) { b.textContent = '▶ 自動切換'; b.setAttribute('aria-pressed', 'false'); } }
+  function m1Play() {
+    if (m1Timer) { m1Stop(); return; }
+    const b = $('[data-m1auto]'); if (b) { b.textContent = '❚❚ 停止切換'; b.setAttribute('aria-pressed', 'true'); }
+    m1Timer = setInterval(() => { if (!$('#m1-mode')) { m1Stop(); return; } physState = physState === 'nf' ? 'pf' : 'nf'; m1Refresh('mode'); }, 4500);
+    physState = physState === 'nf' ? 'pf' : 'nf'; m1Refresh('mode');
   }
   function vPhys() {
     const P = DM.pool;
     const eq = DM.poolEquilibrium({ base: {}, meal: false, drugs: [] });
-    return `<h1>Module 1　正常血糖生理與動態平衡</h1>
-    <p class="lede">先在腦中建立一張圖：血糖是一個有進水也有出水的水池。理解了正常的流入、流出與控制，糖尿病與每一類藥物都可以從這張圖推導出來，不需要死背。</p>
-    <div class="panel"><b>本站的學習順序</b><ol class="order">${DM.teachOrder.map(t => `<li><b>${t[0]}</b>：${t[1]}</li>`).join('')}</ol></div>
-
-    <h2>一、心智模型：血糖是一個動態水池</h2>
-    <div class="grid2">
-      <div><div class="fig">${DM.poolSvg(eq.L, eq.f, { id: 'phys' })}</div><p class="note">正常空腹時的水池（示意）。箭頭粗細表示概念上的相對流量，不是測量值。</p></div>
-      <div><div class="tbl"><table><thead><tr><th>水池</th><th>人體</th></tr></thead><tbody>${P.parts.map(p => `<tr><td><b>${p.k}</b></td><td>${esc(p.real)}<br><small class="muted">${esc(p.note)}</small></td></tr>`).join('')}</tbody></table></div></div>
-    </div>
-    <h3>水位怎麼變：只看流入與流出的差</h3>
-    <div class="grid3">${P.balance.map(b => `<div class="card bal-${b.k}"><h3 style="margin-top:0">${b.t}</h3><p><b>${b.r}</b></p><p class="note">${b.e}</p></div>`).join('')}</div>
-    <div class="okbox" style="margin-top:14px"><b>血糖穩定 ≠ 葡萄糖停止流動</b>${layered(P.stable)}</div>
-    <h3>三個常被混在一起的量</h3>
-    <div class="tbl"><table class="stack"><thead><tr><th>量</th><th>定義</th><th>臨床上</th><th>水池比喻</th></tr></thead><tbody>${P.cav.map(r => `<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('')}</tbody></table></div>
-    <div class="panel" style="margin-top:14px"><b>為什麼糖尿病的血糖不會無限上升？</b>${layered(P.higher)}</div>
-    <p><a class="btn" href="#pool" style="text-decoration:none">打開血糖水池模擬器 →</a>　<span class="note" style="border:0">切換空腹、餐後、運動、胰島素阻抗、第二型糖尿病、類固醇，觀察水位怎麼變。</span></p>
-
-    <h2>二、每個器官在水池中的角色</h2>
-    <div class="tbl"><table class="stack"><thead><tr><th>器官</th><th>角色</th><th>做什麼</th><th>需要胰島素嗎？</th></tr></thead><tbody>${DM.organRoles.map(r => { const o = DM.organById[r.id]; return `<tr><td><b style="color:${o.color}">${o.name}</b></td><td>${r.role}</td><td>${esc(r.text)}</td><td>${esc(r.ins)}</td></tr>`; }).join('')}</tbody></table></div>
-    <p class="note">重點：肝臟與腎臟都是「雙向」的；大腦是關不掉的出水口；肌肉不能把糖放回血中（缺 G6Pase）；脂肪用糖不多，影響力來自脂肪酸。</p>
-
-    <h2>三、空腹與餐後：同一個水池的兩種切換</h2>
-    <div class="grid2">
-      <div>
-        <div class="row"><div class="seg" role="group" aria-label="狀態"><button type="button" data-phys="nf" aria-pressed="${physState === 'nf'}">空腹</button><button type="button" data-phys="pf" aria-pressed="${physState === 'pf'}">餐後</button></div>${starBtn('phys', 'Module 1 正常血糖生理', '#physiology')}</div>
-        <div class="fig">${DM.bodyMap({ state: physState, id: 'phys' })}</div>
-        ${flowLegend(false)}
-        <p class="note">點選器官可打開對應的概念課。箭頭粗細為示意強度，不是測量值。</p>
+    const sec = (n, t, q, inner) => `<section class="m1sec" id="m1-s${n}"><h2><span class="o3num">1.${n}</span>${t}</h2><p class="m1q"><b>核心問題</b>${q}</p>${inner}</section>`;
+    const deep = (t, inner) => `<details class="deep"><summary>深入了解：${t}</summary><div class="deepb">${inner}</div></details>`;
+    const s1 = `<div class="grid2">
+        <div><div class="fig">${DM.poolSvg(eq.L, eq.f, { id: 'phys' })}</div><p class="note">正常空腹時的水池（示意）。箭頭粗細是概念上的相對流量，不是測量值。</p></div>
+        <div><ul class="m1parts">${DM.m1.parts.map(x => `<li><b>${x[0]}</b>${x[1]}</li>`).join('')}</ul>
+          <div class="okbox"><b>血糖穩定 ≠ 葡萄糖停止流動</b>${layered(P.stable)}</div></div>
       </div>
-      <div>${physState === 'nf' ? `<ol class="causal">
-          <li><b>流入</b>：沒有腸道吸收，只剩肝臟（約八成）與腎臟（約兩成）產糖。[[gerich10]]</li>
-          <li><b>流出</b>：大腦持續用糖（不靠胰島素）；肌肉、脂肪主要燃燒脂肪酸，用糖少。</li>
-          <li><b>控制</b>：胰島素維持低基礎量、升糖素相對較高 → 肝臟持續放糖。</li>
-          <li><b>結果</b>：流入＝流出，血糖穩定在空腹水位。</li></ol>`.replace(/\[\[gerich10\]\]/, fmt('[[gerich10]]')) : `<ol class="causal">
-          <li><b>流入</b>：腸道吸收大量葡萄糖 → 水位開始上升。</li>
-          <li><b>訊號</b>：血糖上升，加上腸泌素（GLP-1、GIP）預告 → β 細胞分泌胰島素；升糖素下降。</li>
-          <li><b>關流入</b>：胰島素經門靜脈先到肝臟，抑制肝臟產糖。</li>
-          <li><b>開流出</b>：肌肉 GLUT4 移位大量攝取；肝臟把糖存成肝醣；脂肪分解被抑制。</li>
-          <li><b>結果</b>：水位只升一點，約 2–3 小時內回到基準。</li></ol>`}
-        <p class="note">${physState === 'nf' ? '切到「餐後」，看哪些箭頭變粗、哪些變細。' : '注意：同一個肝臟，空腹時是流入、餐後變成流出（儲存）。'}</p>
-      </div>
-    </div>
-
-    <h2>四、比喻系統與它的限制</h2>
-    <p>比喻幫助直覺，但每個比喻都有失真的地方。先懂比喻，再懂它在哪裡不準，才不會形成錯誤觀念。</p>
-    <div class="tbl"><table class="stack"><thead><tr><th>比喻</th><th>真正的機轉</th><th>比喻的限制</th></tr></thead><tbody>${DM.metaphors.map(m => `<tr><td><b>${esc(m.m)}</b></td><td>${esc(m.real)}</td><td>${esc(m.limit)}</td></tr>`).join('')}</tbody></table></div>
-
-    <h2>五、七堂核心概念課</h2>
-    <p>每一課都依同樣的十二步：先問「這是什麼、為什麼需要」，再到糖尿病的異常、藥物，最後是臨床病例。每一步先給直覺版，可再展開「醫學理解」與「臨床理解」（預設展開程度依右上角的學習深度）。</p>
-    <div class="chips">${DM.lessons.map(l => `<a class="chip" href="#learn-${l.id}" style="text-decoration:none">${esc(l.title.split('：')[0])}</a>`).join('')}</div>
-    ${DM.lessons.map(lessonBlock).join('')}
-
-    <h2>六、胰島素與升糖素對照</h2>
-    <div class="tbl"><table class="stack"><thead><tr><th>作用</th><th>胰島素</th><th>升糖素</th></tr></thead><tbody>
-      <tr><td>水池中的角色</td><td>關流入、開流出（降水位）</td><td>開肝臟流入（升水位）</td></tr>
-      <tr><td>分泌細胞</td><td>β 細胞</td><td>α 細胞</td></tr>
-      <tr><td>刺激因素</td><td>血糖↑、腸泌素、胺基酸</td><td>血糖↓、胺基酸、交感神經</td></tr>
-      <tr><td>肝臟</td><td>肝醣合成↑、糖質新生↓</td><td>肝醣分解↑、糖質新生↑、酮體生成↑</td></tr>
-      <tr><td>肌肉</td><td>GLUT4 移位、葡萄糖攝取↑</td><td>（肌肉幾乎無升糖素受體）</td></tr>
-      <tr><td>脂肪</td><td>脂肪分解↓、脂肪合成↑</td><td>作用有限</td></tr></tbody></table></div>
-
-    <details class="adv"><summary><b>進階學習區：原生理講義（分子細節與數據）</b></summary>
-      ${DM.physTopics.map(t => `<section id="t-${t.id}" class="panel" style="margin:12px 0"><h3 style="margin-top:0">${t.title}</h3><p>${fmt(pick(t))}</p></section>`).join('')}
-    </details>
+      <div class="grid3" style="margin-top:14px">${P.balance.map(b => `<div class="card bal-${b.k}"><h3 style="margin-top:0">${b.t}</h3><p><b>${b.r}</b></p><p class="note">${b.e}</p></div>`).join('')}</div>
+      ${deep('水池各部分的醫學對照、三個常被混在一起的量、比喻的限制', `
+        <div class="tbl"><table><thead><tr><th>水池</th><th>人體</th></tr></thead><tbody>${P.parts.map(x => `<tr><td><b>${x.k}</b></td><td>${esc(x.real)}<br><small class="muted">${esc(x.note)}</small></td></tr>`).join('')}</tbody></table></div>
+        <div class="tbl"><table class="stack"><thead><tr><th>量</th><th>定義</th><th>臨床上</th><th>水池比喻</th></tr></thead><tbody>${P.cav.map(r => `<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('')}</tbody></table></div>
+        <div class="tbl"><table class="stack"><thead><tr><th>比喻</th><th>真正的機轉</th><th>比喻的限制</th></tr></thead><tbody>${DM.metaphors.map(m => `<tr><td><b>${esc(m.m)}</b></td><td>${esc(m.real)}</td><td>${esc(m.limit)}</td></tr>`).join('')}</tbody></table></div>`)}
+      <p><a class="btn small ghost" href="#pool" style="text-decoration:none">到 Module 2 水池模擬器自己切換看看 →</a></p>`;
+    const s2 = `<div class="fig m1orgfig" id="m1-org">${DM.m1fig.organ(m1Sel)}</div>
+      <p class="note">點選器官或下方卡片，圖中只亮出它的流向；再點一次回到全部。</p>
+      <div class="m1cards" id="m1-cards">${m1Cards()}</div>
+      ${deep('各器官「需不需要胰島素」對照表', `<div class="tbl"><table class="stack"><thead><tr><th>器官</th><th>角色</th><th>做什麼</th><th>需要胰島素嗎？</th></tr></thead><tbody>${DM.organRoles.map(r => { const o = DM.organById[r.id]; return `<tr><td><b style="color:${o.color}">${o.name}</b></td><td>${r.role}</td><td>${esc(r.text)}</td><td>${esc(r.ins)}</td></tr>`; }).join('')}</tbody></table></div>
+        <p class="note">肝臟與腎臟都是雙向的；大腦是關不掉的出水口；肌肉存的糖不能放回血中；脂肪用糖不多，影響力主要來自脂肪酸。</p>`)}`;
+    const s3 = `<div class="grid2 m1horm"><div class="fig">${DM.m1fig.hormone('ins')}</div><div class="fig">${DM.m1fig.hormone('gcg')}</div></div>
+      <ul class="m1key">
+        <li><b style="color:var(--teal)">胰島素</b>＝<b>關流入＋開流出</b>：肝臟停止放糖，肌肉、脂肪吸收並儲存，水位下降。</li>
+        <li><b style="color:#7b5cc4">升糖素</b>＝<b>開肝臟的流入</b>：肝臟放出存糖、製造新糖，水位上升。</li>
+        <li>兩者是一對：肝臟該放糖還是存糖，看的是<b>兩者的比例</b>，不是單一荷爾蒙的量。</li>
+      </ul>
+      ${deep('胰島素與升糖素的完整對照', `<div class="tbl"><table class="stack"><thead><tr><th>作用</th><th>胰島素</th><th>升糖素</th></tr></thead><tbody>
+        <tr><td>水池中的角色</td><td>關流入、開流出（降水位）</td><td>開肝臟流入（升水位）</td></tr>
+        <tr><td>分泌細胞</td><td>胰島 β 細胞</td><td>胰島 α 細胞</td></tr>
+        <tr><td>什麼會讓它增加</td><td>血糖上升、進食時腸道的訊號、胺基酸</td><td>血糖下降、胺基酸、交感神經</td></tr>
+        <tr><td>肝臟</td><td>存糖↑、製造新糖↓</td><td>放出存糖↑、製造新糖↑、酮體↑</td></tr>
+        <tr><td>肌肉</td><td>吸收葡萄糖↑</td><td>幾乎不受影響</td></tr>
+        <tr><td>脂肪</td><td>釋放脂肪酸↓、儲存脂肪↑</td><td>作用有限</td></tr></tbody></table></div>
+        <p class="note">受體、訊息傳遞與 GLUT4 等分子細節，放在 <a href="#learn-muscle">Module 3「3.4 深入分子機轉」</a>。</p>`)}`;
+    const s4 = `<div class="row"><div class="seg" role="group" aria-label="代謝模式"><button type="button" data-phys="nf" aria-pressed="${physState === 'nf'}">🌙 空腹：能源供應</button><button type="button" data-phys="pf" aria-pressed="${physState === 'pf'}">🍚 餐後：利用儲存</button></div><button type="button" class="btn small ghost" data-m1auto aria-pressed="false">▶ 自動切換</button>${starBtn('phys', 'Module 1 正常血糖生理', '#physiology')}</div>
+      <div class="grid2" style="margin-top:10px">
+        <div><div class="fig" id="m1-bm">${DM.bodyMap({ state: physState, id: 'phys' })}</div>${flowLegend(false)}<p class="note" id="m1-tip" aria-live="polite">點選器官，可看它在這個模式下的角色。箭頭粗細為示意強度，不是測量值。</p></div>
+        <div id="m1-mode" aria-live="polite">${m1Mode()}</div>
+      </div>`;
+    const s5 = `<p>先不看上面的內容，自己說出答案再展開。沒想起來的題目會進入「複習 → 錯題回顧」。</p>${DM.m1.recall.map(r => recallBox(r.id, r)).join('')}`;
+    return `<h1>Module 1　正常血糖生理：水池模型</h1>
+    <p class="lede">這一章只回答一個問題：<b>正常人體如何把血糖維持在穩定範圍？</b>五個小節，約 5–10 分鐘。第二型糖尿病哪裡失常、分子機轉與藥物，放在 <a href="#octet">Module 3 八重奏</a>與 Module 4 藥物。</p>
+    <nav class="o3nav m1nav" aria-label="本章段落">${[['1', '水池模型'], ['2', '器官分工'], ['3', '胰島素與升糖素'], ['4', '空腹與餐後'], ['5', '主動回憶']].map(x => `<button type="button" class="chip" data-m1go="m1-s${x[0]}">1.${x[0]} ${x[1]}</button>`).join('')}</nav>
+    ${sec(1, '血糖是一個動態水池', '血糖值為什麼能維持穩定？', s1)}
+    ${sec(2, '器官的基本分工', '每個器官在水池裡負責流入、流出，還是控制？', s2)}
+    ${sec(3, '胰島素與升糖素', '誰把水位往下拉、誰往上推？', s3)}
+    ${sec(4, '空腹與餐後：兩種代謝模式', '同一個水池，為什麼空腹與餐後的流向完全不同？', s4)}
+    ${sec(5, '五題基礎主動回憶', '能不能不看資料，用水池模型解釋正常血糖？', s5)}
+    <div class="panel"><b>下一步</b><p style="margin:6px 0 0">正常的水池懂了，接著看 <a href="#octet">Module 3：第二型糖尿病時，這個水池的哪些水龍頭失常、為什麼彼此牽連</a>。</p></div>
     ${doneBtn('physiology')}`;
   }
 
@@ -488,6 +500,7 @@
     const c = DM.octet.map(o => ({ id: 'oct-' + o.id, f: o.recall.q, b: o.recall.a, src: '#octet-' + o.id }));
     DM.drugs.forEach(d => c.push({ id: 'mn-' + d.id, f: d.name + '：記憶口訣是什麼？', b: d.mnemo, src: '#drug-' + d.id }));
     DM.extraCards.forEach(x => c.push({ id: x.id, f: x.f, b: x.b, src: '' }));
+    DM.m1.recall.forEach(r => c.push({ id: r.id, f: r.q, b: r.a, src: '#physiology' }));
     DM.chains.forEach(ch => ch.levels.forEach((l, i) => c.push({ id: ch.id + '-' + i, f: l.q, b: l.a + '\n（' + l.why + '）', src: '#learn-' + ch.lesson })));
     DM.biCards.forEach(x => { c.push({ id: x.id + '-a', f: x.a, b: x.b, src: '' }); c.push({ id: x.id + '-b', f: x.b + '　→　這是什麼？', b: x.a, src: '' }); });
     return c;
@@ -521,7 +534,8 @@
       const rc = S.wrong.filter(id => id.startsWith('oct-')).map(id => DM.octetById[id.slice(4)]).filter(Boolean);
       const cl = S.wrong.filter(id => id.startsWith('ch-')).map(id => { const k = id.lastIndexOf('-'); const ch = DM.chainById[id.slice(0, k)]; return ch ? { ch, i: +id.slice(k + 1), id } : null; }).filter(x => x && x.ch.levels[x.i]);
       const o3w = S.wrong.filter(id => id.startsWith('o3-')).length;
-      body = (o3w ? `<p class="okbox">Module 3 八重奏有 ${o3w} 題錯題：<a href="#octet">到八重奏「記憶與臨床推理 → 錯題復習」練習</a></p>` : '') + ((qs.length || rc.length || cl.length) ? `<p class="note">再答對一次就會從錯題中移除。</p>${qs.map(quizItem).join('')}${rc.map(o => recallBox('oct-' + o.id, o.recall)).join('')}${cl.map(x => { const l = x.ch.levels[x.i]; return recallBox(x.id, { q: `［推理鏈：${x.ch.title}・${l.lv}］${l.q}`, a: l.a + '　錯題解析：' + l.why }); }).join('')}` : (o3w ? '' : '<p class="okbox">目前沒有錯題。</p>'));
+      const m1w = S.wrong.map(id => DM.m1.recall.find(r => r.id === id)).filter(Boolean);
+      body = (o3w ? `<p class="okbox">Module 3 八重奏有 ${o3w} 題錯題：<a href="#octet">到八重奏「記憶與臨床推理 → 錯題復習」練習</a></p>` : '') + ((qs.length || rc.length || cl.length || m1w.length) ? `<p class="note">再答對一次就會從錯題中移除。</p>${qs.map(quizItem).join('')}${m1w.map(r => recallBox(r.id, { q: '［Module 1］' + r.q, a: r.a })).join('')}${rc.map(o => recallBox('oct-' + o.id, o.recall)).join('')}${cl.map(x => { const l = x.ch.levels[x.i]; return recallBox(x.id, { q: `［推理鏈：${x.ch.title}・${l.lv}］${l.q}`, a: l.a + '　錯題解析：' + l.why }); }).join('')}` : (o3w ? '' : '<p class="okbox">目前沒有錯題。</p>'));
     } else if (revTab === 'bm') {
       body = S.bm.length ? `<ul>${S.bm.map(b => `<li><a href="${esc(b.hash)}">${esc(b.title)}</a> <button type="button" class="star" data-bm="${esc(b.key)}" data-bt="${esc(b.title)}" data-bh="${esc(b.hash)}" aria-pressed="true">移除</button></li>`).join('')}</ul>` : '<p class="note">在各頁按「加入書籤」，會出現在這裡。</p>';
     } else {
@@ -565,7 +579,12 @@
     if (h !== 'pool' && !h.startsWith('pool-')) stopPool();
     let after = null;
     if (h.startsWith('octet-') && DM.octetById[h.slice(6)]) { octSel = h.slice(6); DM.o3.select(octSel); html = DM.o3.page(); after = () => DM.o3.after(true); }
-    else if (h.startsWith('learn-') && DM.lessonById[h.slice(6)]) { openLessons.add(h.slice(6)); html = vPhys(); after = () => { const el = $('#L-' + h.slice(6)); if (el) el.scrollIntoView({ block: 'start' }); }; }
+    else if (h.startsWith('learn-') && DM.lessonById[h.slice(6)]) {
+      /* 七堂概念課已移到 Module 3「3.4 深入分子機轉」 */
+      const lid = h.slice(6); openLessons.add(lid);
+      DM.o3.select(Object.keys(DM.lessonOfOctet).find(k => DM.lessonOfOctet[k] === lid));
+      html = DM.o3.page(); after = () => setTimeout(() => { const el = $('#L-' + lid); if (el) { el.open = true; el.scrollIntoView({ block: 'start' }); } }, 0);
+    }
     else if (h === 'pool' || h.startsWith('pool-')) {
       const k = h.slice(5);
       if (k === 'combo') { S.pool = Object.assign(poolState(), { drugs: S.combo.slice() }); save('pool'); }
@@ -586,7 +605,7 @@
   /* ---------- 事件 ---------- */
   $$('.mode button').forEach(b => b.addEventListener('click', () => { setMode(b.dataset.mode); rerender(); }));
   view.addEventListener('click', e => {
-    const t = e.target.closest('button, [data-organ], [data-flip]');
+    const t = e.target.closest('button, [data-organ], [data-flip], [data-m1o]');
     if (!t) return;
     const d = t.dataset;
     if (d.sf) {
@@ -630,10 +649,13 @@
     if (d.setmode) { setMode(d.setmode); rerender(); }
     else if (d.organ) {
       const h = (location.hash || '#home').slice(1);
-      if (h === 'physiology' || h.startsWith('learn-')) { const lid = lessonOfOrgan[d.organ]; const el = $('#L-' + lid); if (el) { el.open = true; openLessons.add(lid); el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
+      if (h === 'physiology') { const o = DM.m1.organs.find(x => x.id === m1Of(d.organ)); const tip = $('#m1-tip'); if (o && tip) tip.innerHTML = `<b style="color:${m1Col(o.id)}">${m1Name[o.id]}・${o.role}</b>：${esc(o.t)}`; }
       else location.hash = 'octet-' + d.organ;
     }
-    else if (d.phys) { physState = d.phys; rerender(); }
+    else if (d.phys) { m1Stop(); physState = d.phys; m1Refresh('mode'); }
+    else if (d.m1o) { m1Sel = m1Sel === d.m1o ? null : d.m1o; m1Refresh('org'); }
+    else if (t.hasAttribute('data-m1auto')) m1Play();
+    else if (d.m1go) { const el = $('#' + d.m1go); if (el) el.scrollIntoView({ behavior: DM.reduceMotion() ? 'auto' : 'smooth', block: 'start' }); }
     else if (d.oct) { location.hash = 'octet-' + d.oct; }
     else if (d.octstate) { octState = d.octstate; rerender(); }
     else if (d.after) { drugView = d.after; rerender(); }
@@ -681,9 +703,9 @@
     poolStart(poolAnim.L);
   }
   view.addEventListener('toggle', e => { const l = e.target.dataset && e.target.dataset.lesson; if (l) { if (e.target.open) openLessons.add(l); else openLessons.delete(l); } }, true);
-  function markWrongCard(id) { if (id.startsWith('oct-') || id.startsWith('ch-')) markWrong(id); }
+  function markWrongCard(id) { if (id.startsWith('oct-') || id.startsWith('ch-') || id.startsWith('m1-')) markWrong(id); }
   view.addEventListener('keydown', e => {
-    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-organ],[data-flip]')) { e.preventDefault(); e.target.click(); }
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-organ],[data-flip],g[data-m1o]')) { e.preventDefault(); e.target.click(); }
   });
   view.addEventListener('input', e => {
     if (e.target.matches('[data-pp]')) {
@@ -698,8 +720,8 @@
 
   /* ---------- 搜尋 ---------- */
   const index = [];
-  DM.physTopics.forEach(t => index.push({ t: t.title, s: 'Module 1 進階講義', h: '#physiology', x: plain([t.L, t.S, t.C].join(' ')) }));
-  DM.lessons.forEach(l => index.push({ t: l.title, s: 'Module 1 概念課', h: '#learn-' + l.id, x: plain(l.oneLine + JSON.stringify(l.steps) + JSON.stringify(l.stages)) }));
+  DM.physTopics.forEach(t => index.push({ t: t.title, s: 'Module 3 進階講義', h: '#octet', x: plain([t.L, t.S, t.C].join(' ')) }));
+  DM.lessons.forEach(l => index.push({ t: l.title, s: 'Module 3 分子機轉概念課', h: '#learn-' + l.id, x: plain(l.oneLine + JSON.stringify(l.steps) + JSON.stringify(l.stages)) }));
   DM.metaphors.forEach(m => index.push({ t: m.m, s: '比喻系統', h: '#physiology', x: m.real + m.limit }));
   DM.confusables.forEach(c => index.push({ t: c.t, s: '易混淆比較', h: '#review', x: plain(JSON.stringify(c)) }));
   DM.chains.forEach(c => index.push({ t: '推理鏈：' + c.title, s: '複習', h: '#learn-' + c.lesson, x: plain(JSON.stringify(c.levels)) }));
@@ -766,7 +788,7 @@
     }
   });
 
-  DM.ui = { fmt, pick, esc, S, save, markWrong, clearWrong, starBtn, recallBox, doneBtn, atLeast, rerender: () => rerender() };
+  DM.ui = { fmt, pick, esc, S, save, markWrong, clearWrong, starBtn, recallBox, doneBtn, atLeast, lessonBlock, layered, rerender: () => rerender() };
   setMode(S.mode);
   route();
   enhanceFigs();
