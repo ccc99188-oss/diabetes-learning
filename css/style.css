@@ -584,3 +584,18 @@ g.m1o:focus-visible .hit,g.m1o:hover .hit{stroke:var(--teal);stroke-width:2;stro
 .o3dmap td.hi{opacity:1;background:color-mix(in srgb,var(--drug) 14%,transparent)}
 .o3minfo{margin-top:10px;padding:10px 14px;border-radius:10px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--drug);min-height:3em}
 
+
+/* ---- 3.7 三個層次的分頁、一次一題、自我檢核連結 ---- */
+.o3qlv{display:grid;grid-template-columns:repeat(4,auto);gap:8px 14px;justify-content:start;align-items:start}
+.o3qg{display:flex;flex-direction:column;gap:4px}
+.o3qgl{font-size:12.5px;font-weight:700;color:var(--muted);letter-spacing:.04em}
+.o3qg .seg button{display:flex;flex-direction:column;align-items:center;line-height:1.25}
+.o3qp{display:block;font-size:11.5px;font-weight:400;opacity:.8}
+.o3qnav{justify-content:space-between;align-items:center;margin-top:6px}
+.o3qn{font-weight:700;color:var(--muted)}
+.o3self li{margin-bottom:6px}
+.o3back{display:block;font-size:13.5px;color:var(--muted)}
+.linkb{all:unset;cursor:pointer;color:var(--teal);text-decoration:underline;text-underline-offset:2px}
+.linkb:focus-visible{outline:2px solid var(--teal)}
+@media (max-width:900px){.o3qlv{grid-template-columns:1fr 1fr}}
+@media (max-width:480px){.o3qlv{grid-template-columns:1fr}.o3qg .seg{display:flex;width:100%}.o3qg .seg button{flex:1}}

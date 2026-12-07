@@ -406,13 +406,14 @@
   /* ======================================================================
      5. 記憶與臨床推理
      ====================================================================== */
-  const Q = { blank: {}, blankChk: false, match: {}, matchChk: false, tf: {}, order: {}, orderChk: {}, dmIdx: 0, dmSel: [], dmChk: false, cs: {}, gen: {} };
+  const Q = { blank: {}, blankChk: false, match: {}, matchChk: false, tf: {}, order: {}, orderChk: {}, dmIdx: 0, dmSel: [], dmChk: false, dmDone: {}, cs: {}, gen: {}, idx: { tf: 0, order: 0, case: 0 } };
   const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const LET = 'ABCDEFGH';
   const blankOrder = shuffle(IDS);
   const matchOpts = shuffle(IDS);
   M.orders.forEach(o => { Q.order[o.id] = shuffle(o.s.map((_, i) => i)); });
   const dmItems = IDS.map(id => ['m', id]).concat(DM.drugOrder.map(id => ['d', id]));
+  const csItems = M.cases.reduce((a, c, ci) => a.concat(c.qs.map((_, qi) => [c, qi, ci])), []);
   const wr = id => ui().S.wrong.includes(id);
   const mark = (id, ok) => { if (ok && st.qtab === 'wrong' && wr(id)) Q.msg = '答對了，這題已從錯題中移除。'; ok ? ui().clearWrong(id) : ui().markWrong(id); };
 
@@ -470,12 +471,33 @@
       return '';
     }).join('');
   }
-  const qTabs = [['blank', '空白人體圖'], ['match', '器官⇄機轉配對'], ['tf', '正常或異常'], ['order', '因果排序'], ['dm', '機轉⇄藥物'], ['case', '臨床病例'], ['wrong', '錯題復習']];
+  /* 三個層次：記住 → 理解 → 應用；錯題復習另外放 */
+  const qLevels = [['① 記住', [['blank', '空白人體圖'], ['match', '器官⇄機轉配對']]], ['② 理解', [['tf', '正常或異常'], ['order', '因果排序']]], ['③ 應用', [['case', '臨床病例'], ['dm', '機轉⇄藥物']]]];
+  const qTabs = qLevels.reduce((a, g) => a.concat(g[1]), []).concat([['wrong', '錯題復習']]);
+  function qProg(t) {
+    if (t === 'blank') return [Q.blankChk ? LET.split('').filter(L => Q.blank[L] === blankOrder[LET.indexOf(L)]).length : 0, 8, Q.blankChk];
+    if (t === 'match') return [Q.matchChk ? IDS.filter(id => Q.match[id] === id).length : 0, 8, Q.matchChk];
+    if (t === 'tf') return [M.tf.filter(x => Q.tf[x.id]).length, M.tf.length];
+    if (t === 'order') return [M.orders.filter(o => Q.orderChk[o.id]).length, M.orders.length];
+    if (t === 'case') return [csItems.filter(x => Q.cs[x[0].id + '-' + x[1]] !== undefined).length, csItems.length];
+    if (t === 'dm') return [Object.keys(Q.dmDone).length, dmItems.length];
+    return [0, 0];
+  }
+  const qNav = (t, n) => { const i = Q.idx[t]; return `<div class="row o3qnav"><button type="button" class="btn small ghost" data-o3="qnav" data-o3v="${t}" data-o3a="-1"${i === 0 ? ' disabled' : ''}>← 上一題</button><span class="o3qn">${i + 1}／${n}</span><button type="button" class="btn small ghost" data-o3="qnav" data-o3v="${t}" data-o3a="1"${i === n - 1 ? ' disabled' : ''}>下一題 →</button></div>`; };
+  function qCase() {
+    const [c, qi, ci] = csItems[Q.idx.case];
+    return `<div class="panel o3case"><b>病例 ${ci + 1}／${M.cases.length}</b>　<span class="note" style="border:0;padding:0">本病例第 ${qi + 1}／${c.qs.length} 題</span><p>${esc(c.t)}</p>${csItem(c, qi)}</div>${qNav('case', csItems.length)}`;
+  }
   function quizInner() {
     const t = st.qtab, nW = ui().S.wrong.filter(x => x.startsWith('o3-')).length;
-    const body = t === 'blank' ? qBlank() : t === 'match' ? qMatch() : t === 'tf' ? M.tf.map(tfItem).join('') : t === 'order' ? M.orders.map(orderItem).join('') : t === 'dm' ? dmItem(dmItems[Q.dmIdx]) : t === 'case' ? M.cases.map(c => `<div class="panel o3case"><b>病例</b><p>${esc(c.t)}</p>${c.qs.map((_, i) => csItem(c, i)).join('')}</div>`).join('') : qWrong();
-    return `<div class="seg o3tabs" role="tablist">${qTabs.map(x => `<button type="button" role="tab" data-o3="qtab" data-o3v="${x[0]}" aria-pressed="${t === x[0]}">${x[1]}${x[0] === 'wrong' && nW ? `（${nW}）` : ''}</button>`).join('')}</div><div class="o3qbody">${body}</div>`;
+    const body = t === 'blank' ? qBlank() : t === 'match' ? qMatch() : t === 'tf' ? tfItem(M.tf[Q.idx.tf]) + qNav('tf', M.tf.length) : t === 'order' ? orderItem(M.orders[Q.idx.order]) + qNav('order', M.orders.length) : t === 'dm' ? dmItem(dmItems[Q.dmIdx]) : t === 'case' ? qCase() : qWrong();
+    const tab = x => { const pr = qProg(x[0]); return `<button type="button" role="tab" data-o3="qtab" data-o3v="${x[0]}" aria-pressed="${t === x[0]}">${x[1]}<small class="o3qp">${x[0] === 'blank' || x[0] === 'match' ? (pr[2] ? `答對 ${pr[0]}／${pr[1]}` : `0／${pr[1]}`) : `${pr[0]}／${pr[1]}`}</small></button>`; };
+    return `<div class="o3qlv" role="tablist">${qLevels.map(g => `<div class="o3qg"><span class="o3qgl">${g[0]}</span><div class="seg">${g[1].map(tab).join('')}</div></div>`).join('')}
+        <div class="o3qg o3qgw"><span class="o3qgl">複習</span><div class="seg"><button type="button" role="tab" data-o3="qtab" data-o3v="wrong" aria-pressed="${t === 'wrong'}">錯題復習${nW ? `<small class="o3qp">${nW} 題</small>` : ''}</button></div></div></div>
+      <p class="note" style="margin:4px 0 0">由上而下：先記住八項缺陷在哪裡，再判斷正常或異常、排出因果，最後用病例與藥物應用。進度只記在這次瀏覽；答錯的題目會留在錯題復習。</p>
+      <div class="o3qbody">${body}</div>`;
   }
+
 
   /* ======================================================================
      6. 頁面
@@ -575,7 +597,13 @@
     const s5 = `<p>點一列缺陷，看哪些藥能介入；點一欄藥物，看它作用在哪裡。</p>
       <div id="o3-map">${mapInner()}</div>
       <p class="note">這張圖只回答「作用在哪裡」；機轉互補不代表療效相加。各藥的詳細藥理、禁忌、副作用與臨床試驗，請到 <a href="#drugs">Module 4 藥物機轉</a>。</p>`;
-    const self = ['不看任何資料，說出三重奏的三個角色，以及為什麼「胰島素阻抗」之外還需要「β 細胞無法代償」才會高血糖。', '說明脂肪細胞為什麼是四重奏的「第四位」：FFA 分別對肝、肌、β 細胞做了什麼？', '說出八重奏多出的四項，並各用一句話說明它如何造成或維持高血糖。', '用「糖毒性」解釋：為什麼高血糖本身會讓高血糖更難控制？', '解釋為什麼 SGLT2i 與 GLP-1 RA 在機轉上互補（提示：升糖素與肝臟產糖的代償）。可到 <a href="#pool">Module 2 模擬器</a>做「試試看」第 4、5 題驗證。'];
+    const self = [
+      ['不看任何資料，說出三重奏的三個角色，以及為什麼「胰島素阻抗」之外還需要「β 細胞無法代償」才會高血糖。', [['o3-s31', '3.1 三重奏']]],
+      ['說明脂肪細胞為什麼是四重奏的「第四位」：FFA 分別對肝、肌、β 細胞做了什麼？', [['o3-s32', '3.2 四重奏'], ['o3-s4', '3.5 ① 脂毒性']]],
+      ['說出八重奏多出的四項，並各用一句話說明它如何造成或維持高血糖。', [['o3-s33', '3.3 八重奏']]],
+      ['用「糖毒性」解釋：為什麼高血糖本身會讓高血糖更難控制？', [['o3-s4', '3.5 ② 糖毒性']]],
+      ['解釋為什麼 SGLT2i 與 GLP-1 RA 在機轉上互補（提示：升糖素與肝臟產糖的代償）。', [['o3-s5', '3.6 藥物地圖'], ['#pool', 'Module 2 模擬器「試試看」第 4、5 題']]]
+    ];
     return `<h1>Module 3　第二型糖尿病八重奏</h1>
       <p class="lede">${ui().fmt('這一章回答：第二型糖尿病患者的血糖調控系統為什麼失常？從三個臨床問題出發，沿著模型的擴展（三重奏 → 四重奏 → 八重奏）深入到分子機轉與器官間的惡性循環。理論基礎是 DeFronzo 2009 年 Banting Lecture〈From the triumvirate to the ominous octet〉。[[g:banting]]')}</p>
       <nav class="o3nav" aria-label="本章段落">${navs.map(n => `<button type="button" class="chip" data-o3="go" data-o3v="${n[0]}">${n[1]}</button>`).join('')}</nav>
@@ -585,7 +613,7 @@
       ${sec('3.4', 'o3-s3', '深入分子機轉', s3, '每一項缺陷在細胞與分子層次發生了什麼？依 3.1–3.3 的順序選一項：先看分子機轉逐步圖，再對照正常與失常；其餘內容都收在下方，需要時再展開。')}
       ${sec('3.5', 'o3-s4', '三個惡性循環', s4, '為什麼說這不是八個獨立的問題？')}
       ${sec('3.6', 'o3-s5', '藥物介入地圖', s5, '每一類藥作用在哪一項缺陷？')}
-      ${sec('3.7', 'o3-s6', '臨床推理與記憶訓練', `<div id="o3-quiz">${quizInner()}</div><h3>閉卷自我檢核</h3><ol class="tries">${self.map(x => `<li>${x}</li>`).join('')}</ol>`, '能不能從病人的表現，推回是哪一項缺陷、為什麼？答錯的題目會進入錯題復習。')}
+      ${sec('3.7', 'o3-s6', '臨床推理與記憶訓練', `<div id="o3-quiz">${quizInner()}</div><h3>閉卷自我檢核</h3><ol class="tries o3self">${self.map(x => `<li>${esc(x[0])}<span class="o3back">卡住了？回 ${x[1].map(g => g[0][0] === '#' ? `<a href="${g[0]}">${esc(g[1])}</a>` : `<button type="button" class="linkb" data-o3="go" data-o3v="${g[0]}">${esc(g[1])}</button>`).join('・')}</span></li>`).join('')}</ol>`, '能不能從病人的表現，推回是哪一項缺陷、為什麼？答錯的題目會進入錯題復習。')}
       ${ui().doneBtn('octet')}`;
   }
 
@@ -633,8 +661,9 @@
     else if (a === 'dmpick') { Q.dmSel = Q.dmSel.includes(v) ? Q.dmSel.filter(x => x !== v) : Q.dmSel.concat(v); refQuiz(); }
     else if (a === 'dmchk') {
       const [k, id] = dmItems[Q.dmIdx]; const ans = k === 'm' ? DM.drugOrder.filter(d => (coverOf(d, id) || [0])[0] === 2) : Object.keys(DM.drugById[id].cover).filter(m => DM.drugById[id].cover[m][0] === 2);
-      Q.dmChk = true; mark(`o3-dm-${k}-${id}`, ans.length === Q.dmSel.length && ans.every(x => Q.dmSel.includes(x))); refQuiz();
+      Q.dmChk = true; Q.dmDone[Q.dmIdx] = 1; mark(`o3-dm-${k}-${id}`, ans.length === Q.dmSel.length && ans.every(x => Q.dmSel.includes(x))); refQuiz();
     }
+    else if (a === 'qnav') { const n = { tf: M.tf.length, order: M.orders.length, case: csItems.length }[v]; Q.idx[v] = Math.max(0, Math.min(n - 1, Q.idx[v] + +t.dataset.o3a)); refQuiz(); }
     else if (a === 'dmnext') { Q.dmIdx = (Q.dmIdx + 1) % dmItems.length; Q.dmSel = []; Q.dmChk = false; refQuiz(); }
     else if (a === 'cs') { if (Q.cs[v] !== undefined) return; const [cid, qi] = v.split('-'); const q = M.cases.find(c => c.id === cid).qs[+qi]; Q.cs[v] = +t.dataset.o3a; mark(`o3-cs-${cid}-${qi}`, +t.dataset.o3a === q.a); refQuiz(); }
     else if (a === 'gen') { const g = Q.gen[v]; Q.cs[v] = +t.dataset.o3a; if (+t.dataset.o3a === g.a) { Q.msg = '答對了，這題已從錯題中移除。'; ui().clearWrong(v); } refQuiz(); if (+t.dataset.o3a !== g.a) { delete Q.cs[v]; } }
