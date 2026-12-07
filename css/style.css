@@ -540,3 +540,20 @@ g.m1o:focus-visible .hit,g.m1o:hover .hit{stroke:var(--teal);stroke-width:2;stro
 .o3pg .o3gl{min-width:6.5em;margin:0}
 .o3pick2 .chip small{display:block;font-size:11.5px;opacity:.8;font-weight:500}
 @media (max-width:560px){.o3pg .o3gl{min-width:0;width:100%}}
+
+/* 3.1–3.3 模型進度列（取代主圖） */
+.o3prog{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:10px 0 14px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.o3pgrp{display:flex;flex-direction:column;gap:2px;padding:4px 6px;border-radius:10px}
+.o3pgrp.cur{background:var(--bg);box-shadow:0 0 0 2px var(--teal)}
+.o3pgl{font-size:12px;font-weight:700;color:var(--muted)}
+.o3pgrp.cur .o3pgl{color:var(--teal)}
+.o3picons{display:flex;gap:2px}
+.o3pi{display:flex;flex-direction:column;align-items:center;width:50px}
+.o3pi .hicon{width:38px;height:38px}
+.o3pi small{font-size:11.5px;line-height:1.2;text-align:center;color:var(--muted)}
+.o3pi.new small{color:var(--ink);font-weight:700}
+.o3pi.prev{opacity:.55}
+.o3pi.later{opacity:.22;filter:grayscale(1)}
+.o3parr{color:var(--muted);font-weight:700}
+.o3stage2{max-width:760px;margin-bottom:6px}
+@media (max-width:560px){.o3parr{display:none}.o3pi{width:44px}.o3pi .hicon{width:34px;height:34px}}

@@ -578,14 +578,11 @@
   }
   function stageSec(k) {
     const sg = M.stages.find(x => x.id === k);
-    const prev = k === 3 ? '' : k === 4 ? '三重奏的三個角色淡色保留，' : '前四個角色淡色保留，';
+    const done = M.stages.filter(x => x.id < k).reduce((a, x) => a.concat(x.ids), []);
+    const prog = `<div class="o3prog" role="img" aria-label="模型進度：${esc(sg.name)}，新加入 ${sg.ids.map(id => M.mech[id].place).join('、')}">${M.stages.map(g => `<div class="o3pgrp${g.id === k ? ' cur' : ''}"><span class="o3pgl">${SECOF[g.id]} ${g.name}</span><div class="o3picons">${g.ids.map(id => `<span class="o3pi ${sg.ids.includes(id) ? 'new' : done.includes(id) ? 'prev' : 'later'}" title="${esc(M.mech[id].place)}">${DM.homeArt.organ(id)}<small>${esc(DM.organById[id].name)}</small></span>`).join('')}</div></div>`).join('<span class="o3parr" aria-hidden="true">→</span>')}</div>`;
     const inner = `<div class="nofb"><p class="note" style="border:0;padding:0;margin-top:-6px">${esc(sg.src)}</p>
-      <div class="o3ctl"><div class="seg" role="group" aria-label="顯示內容">${[['n', '正常生理'], ['p', '第二型糖尿病']].map(v => `<button type="button" data-o3="view" data-o3v="${v[0]}" aria-pressed="${(st.view === 'n' ? 'n' : 'p') === v[0]}">${v[1]}</button>`).join('')}</div></div>
-      <div class="o3main">
-        <div class="fig o3mainfig" id="o3-f${k}">${figInner(k)}</div>
-        <div class="o3stage panel"><b>這一節的重點</b><ul class="o3pts">${sg.pts.map(x => `<li>${esc(x)}</li>`).join('')}</ul><p class="okbox" style="margin:0"><b>關鍵：</b>${esc(sg.key)}</p>
-          <p class="note">${prev}點選圖中說明框，可跳到下方對照卡。</p></div>
-      </div>
+      ${prog}
+      <div class="o3stage2"><ul class="o3pts">${sg.pts.map(x => `<li>${esc(x)}</li>`).join('')}</ul><p class="okbox" style="margin:0"><b>關鍵：</b>${esc(sg.key)}</p></div>
       <div class="o3mcs">${sg.ids.map(mechCard).join('')}</div></div>`;
     return inner;
   }
