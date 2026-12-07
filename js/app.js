@@ -90,28 +90,73 @@
   /* ---------- 首頁 ---------- */
   function vHome() {
     const due = allCards().filter(c => !S.cards[c.id] || S.cards[c.id].due <= today()).length;
-    return `<section class="hero">
-      <div>
-        <h1>從致病機轉出發，<br>理解藥物如何互補</h1>
-        <p class="lede">先在腦中建立「血糖動態水池」：流入、流出、水龍頭與控制訊號。接著看第二型糖尿病哪些水龍頭壞了、每一類藥轉的是哪一個、哪些藥合在一起能互補，最後回到眼前這一位病人。</p>
-        <ol class="path">
-          <li><b>正常生理與水池模型</b>：5–10 分鐘建立全局觀：水池、器官分工、胰島素與升糖素、空腹與餐後。</li>
-          <li><b>血糖水池模擬器</b>：切換空腹、餐後、運動、糖尿病與藥物，看水位怎麼變。</li>
-          <li><b>八重奏</b>：三重奏 → 四重奏 → 八重奏，從臨床問題推到分子機轉與器官間的惡性循環。</li>
-          <li><b>藥物機轉</b>：10 類藥物，統一 14 項學習架構，用藥前後動態比較。</li>
-          <li><b>合併治療探索器</b>：選幾種藥，看已介入與未介入的缺陷、互補與重疊。</li>
-          <li><b>臨床決策模擬</b>：調整病人條件，練習個人化的臨床推理。</li>
-        </ol>
-        <div class="row"><a class="btn" href="#physiology" style="text-decoration:none">開始學習</a><a class="btn ghost" href="#review" style="text-decoration:none">今天待複習字卡：${due} 張</a></div>
+    const ic = ids => `<span class="hicons">${ids.map(id => `<span class="hic">${DM.homeArt.organ(id)}<small>${DM.organById[id].name}</small></span>`).join('')}</span>`;
+    const tl = [
+      { y: '1988', t: '三重奏', en: 'Triumvirate', d: '胰島素阻抗加上 β 細胞功能不足。', ids: ['beta', 'muscle', 'liver'], ref: '[[g:triumvirate]]' },
+      { y: '', t: '四重奏', en: 'Quartet', d: '加入脂肪組織。', ids: ['fat'], plus: true },
+      { y: '2009', t: '八重奏', en: 'Ominous Octet', d: '再納入腸道、α 細胞、腎臟與大腦。', ids: ['gut', 'alpha', 'kidney', 'brain'], plus: true, ref: '[[g:banting]]' },
+      { y: '現在', t: '個別化治療', en: 'Patient-centred care', d: '從疾病機轉走向以病人為中心的個別化治療。', ref: '[[g:adaeasd22]]' }
+    ];
+    const mod = id => modules.find(m => m.id === id);
+    const stages = [
+      { k: 1, t: '正常生理', d: '理解血糖原本如何維持平衡。', mods: [['physiology', '水池模型、器官分工、胰島素與升糖素'], ['pool', '動手調整流入與流出；之後各階段都可回來切換疾病與藥物情境']] },
+      { k: 2, t: '病理生理', d: '理解正常的血糖調控如何失衡，循序認識三重奏、四重奏與八重奏。', mods: [['octet', '從臨床問題出發，深入分子機轉與器官間的惡性循環']] },
+      { k: 3, t: '藥物作用機轉', d: '理解各類降血糖藥物如何改善不同的病理生理異常，以及如何互相補足。', mods: [['drugs', '10 類藥物，統一的學習架構'], ['combo', '選幾種藥，看互補與重疊']] },
+      { k: 4, t: '個別化治療', d: '結合療效、共病、器官保護、低血糖風險、安全性與病人需求，理解臨床選藥的思考方式。', mods: [['sim', '調整病人條件，練習臨床推理'], ['evidence', '指引與臨床試驗原始文獻']] }
+    ];
+    const link = (id, note) => { const m = mod(id); const done = m && S.done.includes(id); return `<a class="hmod" href="#${id}"><span class="hmn">${m ? 'Module ' + m.n : '參考'}</span><b>${m ? m.t : '指引與文獻'}${done ? '<span class="hdone">✓ 已完成</span>' : ''}</b><small>${note}</small></a>`; };
+    return `<section class="hhero">
+      <div class="hhero-t">
+        <p class="hkicker">以疾病機轉為核心的糖尿病學習平台</p>
+        <h1>從理解血糖，<br>到理解治療</h1>
+        <p class="hsub">循著糖尿病研究發展的脈絡，從正常生理到疾病機轉，從藥理學到個別化治療。</p>
+        <p class="htag">不只是記住有哪些藥物，而是理解<b>為什麼需要</b>這些藥物。</p>
+        <div class="row"><a class="btn" href="#physiology" style="text-decoration:none">開始學習</a><button type="button" class="btn ghost" data-homego="home-path">探索學習路徑</button></div>
       </div>
-      <div class="fig">${DM.bodyMap({ state: 'pf', id: 'home' })}</div>
+      <div class="hhero-f">${DM.homeArt.hero()}</div>
     </section>
-    <h2>三層遞進學習</h2><p>每一章都是同一份內容，可逐層展開；這裡選的是預設展開到哪一層，隨時可在概念課中手動展開或收合。</p>
-    <div class="grid3">${DM.modes.map(m => `<button type="button" class="card" data-setmode="${m.id}" style="text-align:left;${S.mode === m.id ? 'border-color:var(--teal);border-width:2px' : ''}"><h3>${m.name}模式${S.mode === m.id ? '（目前）' : ''}</h3><p>${{ lay: '直覺理解：白話、比喻與流程圖，概念課預設只展開第一層。', stu: '醫學理解：再展開器官生理、受體、酵素與訊息傳遞。', clin: '臨床理解：再展開用藥選擇、共病、實證與治療限制。' }[m.id]}</p></button>`).join('')}</div>
-    <h2>本站如何標示證據</h2>
-    <p>同一句話是「藥物直接作用」、「間接生理效應」、「機轉假說」還是「已證實的臨床結果」，意義完全不同。本站在文字中用以下標籤區分，試驗名稱可直接點開原始文獻。</p>
-    ${evLegend()}
-    <div class="note">HbA1c 下降不等於死亡率下降（例如 ACCORD）；β 細胞功能改善不等於 β 細胞質量保存；同類藥物中單一試驗的結果不能直接外推到全類；動物實驗不等於人體臨床效益。</div>`;
+
+    <section class="hsec hwhy">
+      <h2>為什麼製作這個網站？</h2>
+      <div class="hwhy-b">
+        <p>學習糖尿病就像學習數學：後面的知識建立在前面的基礎上。如果中間有一段沒有接上，直接面對八大致病機轉與各類降血糖藥物，難免感到困惑。</p>
+        <p>這裡不是單純羅列醫學知識，而是<b>重新安排知識被理解的順序</b>，讓複雜的內容一步步串連起來。</p>
+      </div>
+    </section>
+
+    <section class="hsec">
+      <h2>糖尿病研究的發展脈絡</h2>
+      <p class="hlede">本站的病理生理章節依照這條脈絡展開。</p>
+      <ol class="htl">${tl.map((x, i) => `<li class="${i === 3 ? 'now' : ''}">
+        <span class="hdot" aria-hidden="true"></span>
+        <p class="hyr">${x.y || '&nbsp;'}</p>
+        <h3>${x.t}<small>${x.en}</small></h3>
+        ${x.ids ? `${x.plus ? '<span class="hplus">＋</span>' : ''}${ic(x.ids)}` : `<span class="hicons"><span class="hic">${DM.homeArt.patient()}<small>病人整體</small></span></span>`}
+        <p class="hd">${fmt(x.d + (x.ref ? ' ' + x.ref : ''))}</p></li>`).join('')}</ol>
+      <p class="note">八重奏是經典的致病機轉教學模型（DeFronzo），不是第二型糖尿病所有致病機轉的完整清單。各項機轉的內容在 <a href="#octet">Module 3</a> 說明。</p>
+    </section>
+
+    <section class="hsec" id="home-path">
+      <h2>四個學習階段</h2>
+      <p class="hlede">依序學習效果最好；已經熟悉的階段也可以直接跳過。</p>
+      <div class="hstages">${stages.map(x => `<article class="hstage hs${x.k}">
+        <p class="hsn">第 ${'一二三四'[x.k - 1]} 階段</p>
+        <h3>${x.t}</h3>
+        <p class="hsd">${x.d}</p>
+        <div class="hmods">${x.mods.map(m => link(m[0], m[1])).join('')}</div>
+      </article>`).join('')}</div>
+      <p class="hrev"><a class="btn small ghost" href="#review" style="text-decoration:none">↻ 複習：測驗、字卡與錯題（今天待複習 ${due} 張）</a></p>
+    </section>
+
+    <section class="hsec">
+      <h2>開始前：選擇閱讀深度</h2>
+      <p class="hlede">每一章都是同一份內容，可逐層展開；這裡選的是預設展開到哪一層。</p>
+      <div class="grid3">${DM.modes.map(m => `<button type="button" class="card" data-setmode="${m.id}" style="text-align:left;${S.mode === m.id ? 'border-color:var(--teal);border-width:2px' : ''}"><h3>${m.name}模式${S.mode === m.id ? '（目前）' : ''}</h3><p>${{ lay: '直覺理解：白話、比喻與流程圖。', stu: '醫學理解：再展開器官生理、受體、酵素與訊息傳遞。', clin: '臨床理解：再展開用藥選擇、共病、實證與治療限制。' }[m.id]}</p></button>`).join('')}</div>
+      <details class="deep" style="margin-top:18px"><summary>本站如何標示證據</summary><div class="deepb">
+        <p>同一句話是「藥物直接作用」、「間接生理效應」、「機轉假說」還是「已證實的臨床結果」，意義完全不同。本站在文字中用以下標籤區分，試驗名稱可直接點開原始文獻。</p>
+        ${evLegend()}
+        <p class="note">HbA1c 下降不等於死亡率下降（例如 ACCORD）；β 細胞功能改善不等於 β 細胞質量保存；同類藥物中單一試驗的結果不能直接外推到全類；動物實驗不等於人體臨床效益。</p></div></details>
+    </section>`;
   }
 
   /* ---------- Module 1 正常生理：以血糖動態水池為主軸 ---------- */
@@ -655,6 +700,7 @@
     else if (d.phys) { m1Stop(); physState = d.phys; m1Refresh('mode'); }
     else if (d.m1o) { m1Sel = m1Sel === d.m1o ? null : d.m1o; m1Refresh('org'); }
     else if (t.hasAttribute('data-m1auto')) m1Play();
+    else if (d.homego) { const el = $('#' + d.homego); if (el) el.scrollIntoView({ behavior: DM.reduceMotion() ? 'auto' : 'smooth', block: 'start' }); }
     else if (d.m1go) { const el = $('#' + d.m1go); if (el) el.scrollIntoView({ behavior: DM.reduceMotion() ? 'auto' : 'smooth', block: 'start' }); }
     else if (d.oct) { location.hash = 'octet-' + d.oct; }
     else if (d.octstate) { octState = d.octstate; rerender(); }
