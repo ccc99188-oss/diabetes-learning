@@ -586,26 +586,29 @@
       <div class="o3mcs">${sg.ids.map(mechCard).join('')}</div></div>`;
     return inner;
   }
+  /* 3.4：選一個缺陷，只看一條「細胞 → 分子」的線：逐步分子圖 → 正常｜失常兩欄 → 其餘收合 */
   function detailInner() {
-    const id = st.sel, m = M.mech[id], o = DM.octetById[id], pick = ui().pick, fmt = ui().fmt;
-    const tab = st.tab === 'p' ? 'p' : 'n';
-    const tabs = [['n', '① 正常的分子機轉'], ['p', '② 第二型糖尿病時哪裡出錯']];
-    const body = tab === 'n'
-      ? `<div class="st-n o3box"><b>為什麼人體需要這個功能</b><p>${esc(m.need)}</p></div><div class="o3box"><b>正常生理</b><p>${fmt(pick(m.normal))}</p></div><div class="o3box"><b>荷爾蒙與神經調控</b><p>${esc(m.reg)}</p></div><div class="o3box"><b>相關細胞、受體與酵素</b><p>${esc(m.players)}</p></div>`
-      : `<div class="st-p o3box"><b>第二型糖尿病時哪裡出錯</b><p>${fmt(pick(m.defect))}</p></div><div class="o3box warnbox"><b>常見誤解</b><p>${esc(m.pitfall)}</p></div>`;
+    const id = st.sel, m = M.mech[id], o = DM.octetById[id], pick = ui().pick, fmt = ui().fmt, lay = ui().layered;
     const l = DM.lessonById[DM.lessonOfOctet[id]];
+    const t = DM.physTopics.find(x => x.id === l.id);
     const hint = { beta: '代償與衰退、K-ATP、cAMP', liver: '肝醣分解、糖質新生', muscle: '胰島素受體、IRS、PI3K、Akt、GLUT4', fat: '脂肪分解、FFA', alpha: '升糖素', gut: 'GLP-1、GIP、DPP-4', kidney: 'SGLT2、腎閾值', brain: '中樞食慾調控' };
+    const deep = (t2, inner, attrs) => `<details class="deep" ${attrs || ''}><summary>${t2}</summary><div class="deepb">${inner}</div></details>`;
+    const stepLi = (k, i) => l.steps[k] ? `<li><b class="sn">${i + 1}</b><div><b>${DM.stepLabels[i][1]}</b>${lay(l.steps[k])}</div></li>` : '';
+    const keys = DM.stepLabels.map(x => x[0]);
+    const steps = `<ol class="steps">${keys.slice(0, 7).map((k, i) => stepLi(k, i)).join('')}</ol>
+      ${deep('第 8–12 步：藥物、臨床限制與病例', `<ol class="steps" start="8">${keys.slice(7).map((k, i) => stepLi(k, i + 7)).join('')}</ol><p class="note">藥物的完整比較在 3.6 與 Module 4。</p>`)}`;
     return `<div class="o3pick2" role="group" aria-label="選擇缺陷">${M.stages.map(sg => `<div class="o3pg"><span class="o3gl">${SECOF[sg.id]} ${sg.name}</span>${sg.ids.map(x => `<button type="button" class="chip organ" data-o3="sel" data-o3v="${x}" aria-pressed="${x === id}" style="${x === id ? `background:${DM.organById[x].color};border-color:${DM.organById[x].color};color:#fff` : `border-color:${DM.organById[x].color};color:${DM.organById[x].color}`}">${NUM[M.mech[x].n]} ${esc(M.mech[x].short)}<small>${esc(hint[x])}</small></button>`).join('')}</div>`).join('')}</div>
       <section class="panel o3det" style="border-top:5px solid ${DM.organById[id].color}">
         <div class="row" style="justify-content:space-between"><h3 style="margin:0">${NUM[m.n]} ${esc(m.name)} ${m.dir}　<small class="note" style="border:0;padding:0">${esc(m.place)}・${SECOF[stageOf(id).id]} ${stageOf(id).name}</small></h3>${ui().starBtn('oct-' + id, '八重奏：' + o.title, '#octet-' + id)}</div>
-        <div class="seg o3tabs" role="tablist" style="margin-top:10px">${tabs.map(t => `<button type="button" role="tab" data-o3="tab" data-o3v="${t[0]}" aria-pressed="${tab === t[0]}">${t[1]}</button>`).join('')}</div>
-        <div class="o3tabbody">${body}</div>
-        <div class="row" style="margin-top:8px">${tab === 'n' ? `<button type="button" class="btn small" data-o3="tabnext">下一步：哪裡出錯 →</button>` : `<button type="button" class="btn small" data-o3="selnext">下一項：${esc(M.mech[ORDER[(ORDER.indexOf(id) + 1) % 8]].short)} →</button>`}</div>
-        <b>必須記住的核心觀念</b><ul class="core">${o.core.map(c => `<li>${fmt(c)}</li>`).join('')}</ul>
-        ${ui().recallBox('oct-' + id, o.recall)}
-        <h4 style="margin-bottom:6px">深入了解：分子層次十二步概念課</h4>
-        <p class="note" style="margin-top:0">從「這是什麼、為什麼需要」一路推到分子機轉、異常、藥物與臨床病例。預設收合，需要時再展開。</p>
-        ${ui().lessonBlock(l, true)}
+        <div class="o3molfig">${DM.stepFig(l.diagram)}</div>
+        <div class="o3nvp">
+          <div class="st-n o3box"><b>正常：為什麼需要、怎麼運作</b><p>${esc(m.need)}</p>${lay(m.normal)}</div>
+          <div class="st-p o3box"><b>第二型糖尿病：哪裡出錯</b>${lay(m.defect)}<p class="o3pit"><b>常見誤解：</b>${esc(m.pitfall)}</p></div>
+        </div>
+        ${deep('調控的荷爾蒙與參與的受體、酵素', `<p><b>荷爾蒙與神經調控：</b>${esc(m.reg)}</p><p><b>相關細胞、受體與酵素：</b>${esc(m.players)}</p>`)}
+        ${deep(`完整推理：${esc(l.title)}（十二步）`, steps, `id="L-${l.id}" data-lesson="${l.id}"`)}
+        ${t ? deep(`進階講義：${esc(t.title)}`, `<p>${fmt(pick(t))}</p>`) : ''}
+        <div class="row" style="margin-top:10px"><button type="button" class="btn small" data-o3="selnext">下一項：${esc(M.mech[ORDER[(ORDER.indexOf(id) + 1) % 8]].short)} →</button></div>
       </section>`;
   }
   function labInner() {
@@ -636,10 +639,10 @@
       ${deep('深入了解：為什麼糖尿病的血糖不會無限上升？', ui().layered(DM.pool.higher))}
       ${deep('閱讀前須知：這個模型的限制', `<ul>${M.cautions.map(c => `<li>${c}</li>`).join('')}</ul>`)}`;
     const s3 = `<div id="o3-detail">${detailInner()}</div>
-      <h3>跨器官的兩種「毒性」</h3>
+      ${deep('基礎講義：空腹與餐後、胰島素與升糖素', DM.physTopics.filter(t => t.id === 'overview' || t.id === 'hormones').map(t => `<section id="t-${t.id}" class="panel" style="margin:12px 0"><h4 style="margin-top:0">${t.title}</h4><p>${ui().fmt(ui().pick(t))}</p></section>`).join(''))}`;
+    const s4 = `<h3 style="margin-top:0">跨器官的兩種「毒性」</h3>
       <div class="grid2">${M.tox.map(x => `<div class="panel o3tox"><b>${esc(x.t)}</b>${ui().layered({ L: x.L, S: x.S })}</div>`).join('')}</div>
-      ${deep('進階講義：原生理講義（分子細節與數據）', DM.physTopics.map(t => `<section id="t-${t.id}" class="panel" style="margin:12px 0"><h4 style="margin-top:0">${t.title}</h4><p>${ui().fmt(ui().pick(t))}</p></section>`).join(''))}`;
-    const s4 = `<div class="okbox"><b>這不是八個獨立的問題。</b>缺陷之間互為因果，形成惡性循環：<b>脂肪酸</b>讓肝與肌肉更阻抗、β 細胞更吃力；<b>高血糖</b>本身（糖毒性）讓 β 細胞更差、阻抗更重；β 衰退與 α 失控讓<b>胰島素／升糖素比例</b>失衡、肝臟產糖更多。下方選一條故事線逐步播放。</div>
+      <div class="okbox" style="margin-top:14px"><b>這不是八個獨立的問題。</b>缺陷之間互為因果，形成惡性循環：<b>脂肪酸</b>讓肝與肌肉更阻抗、β 細胞更吃力；<b>高血糖</b>本身（糖毒性）讓 β 細胞更差、阻抗更重；β 衰退與 α 失控讓<b>胰島素／升糖素比例</b>失衡、肝臟產糖更多。下方選一條故事線逐步播放。</div>
       <div class="o3ctl"><div><span class="o3lab-t">故事線</span><div class="chips">${M.chains.map(c => `<button type="button" class="chip" data-o3="chain" data-o3v="${c.id}" aria-pressed="${st.chain === c.id}">${esc(c.name)}</button>`).join('')}</div></div>
         <div class="row"><button type="button" class="btn small" data-o3="netplay">▶ 播放</button><button type="button" class="btn small ghost" data-o3="netstep" data-o3v="-1">◀ 上一步</button><button type="button" class="btn small ghost" data-o3="netstep" data-o3v="1">下一步 ▶</button><button type="button" class="btn small ghost" data-o3="netreplay">↺ 重播</button></div></div>
       <div id="o3-netw">${netInner()}</div>
@@ -662,7 +665,7 @@
       ${sec('開場', 'o3-s0', '三個臨床問題', s0)}
       <p class="note">3.1–3.3 依模型擴展的順序（理論發展的順序，不是病人發病的順序）；圓圈編號沿用 DeFronzo 八重奏的原始編號。</p>
       ${M.stages.map(sg => sec(SECOF[sg.id], 'o3-s' + { 3: 31, 4: 32, 8: 33 }[sg.id], sg.name + (sg.id === 3 ? '：肝臟、肌肉與 β 細胞' : sg.id === 4 ? '：加入脂肪組織' : '：再加入 α 細胞、腸道、腎臟與大腦'), stageSec(sg.id), sg.q)).join('')}
-      ${sec('3.4', 'o3-s3', '深入分子機轉', s3, '每一項缺陷在細胞與分子層次發生了什麼？依 3.1–3.3 的順序選一項，先看正常的分子機轉，再看第二型糖尿病時哪裡出錯。')}
+      ${sec('3.4', 'o3-s3', '深入分子機轉', s3, '每一項缺陷在細胞與分子層次發生了什麼？依 3.1–3.3 的順序選一項：先看分子機轉逐步圖，再對照正常與失常；其餘內容都收在下方，需要時再展開。')}
       ${sec('3.5', 'o3-s4', '器官間交互作用', s4, '為什麼說這不是八個獨立的問題？')}
       ${sec('3.6', 'o3-s5', '藥物介入地圖', s5, '每一類藥作用在哪一項缺陷？')}
       ${sec('3.7', 'o3-s6', '臨床推理與記憶訓練', `<div id="o3-quiz">${quizInner()}</div><h3>閉卷自我檢核</h3><ol class="tries">${self.map(x => `<li>${x}</li>`).join('')}</ol>`, '能不能從病人的表現，推回是哪一項缺陷、為什麼？答錯的題目會進入錯題復習。')}
