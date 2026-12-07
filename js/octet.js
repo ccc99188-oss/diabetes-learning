@@ -634,7 +634,7 @@
         ${M.groups.map((g, i) => `<div class="fig"><p class="stg" style="color:var(--path)"><span class="stn" style="background:var(--path)">${i + 1}</span>${g.name}</p>${labSvg(g.ids, [], true)}<p class="o3cap">${esc(g.desc)}<br><b>包含：</b>${g.ids.map(id => NUM[M.mech[id].n] + M.mech[id].name + ' ' + M.mech[id].dir).join('、')}</p></div>`).join('')}
       </div>
       <p class="note">⚠ 這三組是本站為了學習所做的整理，<b>不是 DeFronzo 的正式分類</b>；同一項缺陷也可能跨組。注意第 1、2 組在 β 細胞正常時只顯示「代償中」：高血糖需要 β 細胞無法代償。</p>`;
-    const s0 = `<div class="m1recap"><b>Module 1 回顧（不重教）</b>
+    const s0 = `<div class="m1recap"><b>Module 1 回顧</b>
         <ul><li>血糖是動態水池：<b>流入＝流出</b>時水位穩定。</li><li>空腹靠肝臟（與腎臟）放糖；餐後腸道流入，肌肉與肝臟吸收、儲存。</li><li>胰島素＝關流入＋開流出；升糖素＝開肝臟的流入。</li></ul>
         <a href="#physiology">忘了？回 Module 1（5–10 分鐘）→</a></div>
       <p>第二型糖尿病把這個水池的哪幾個水龍頭弄壞了？先帶著三個臨床問題往下讀：</p>
