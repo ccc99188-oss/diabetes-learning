@@ -578,3 +578,20 @@ g.m1o:focus-visible .hit,g.m1o:hover .hit{stroke:var(--teal);stroke-width:2;stro
 .o3netbtn{gap:6px}
 .o3net2 .o3step{margin:0;min-height:4.5em}
 @media (max-width:1180px){.o3net2{grid-template-columns:minmax(0,1fr)}.o3netside{position:static}.o3chs{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}}
+
+/* ---- 3.6 可點的藥物地圖與 Lab 情境 ---- */
+.o3dmap .o3mbtn{all:unset;cursor:pointer;padding:3px 6px;border-radius:6px;font-weight:700;white-space:nowrap;font-size:13px}
+.o3dmap tbody .o3mbtn{font-size:14px}
+.o3dmap .o3mbtn:hover{background:var(--teal-bg)}
+.o3dmap .o3mbtn:focus-visible{outline:2px solid var(--teal)}
+.o3dmap .o3mbtn[aria-pressed="true"]{background:var(--drug);color:#fff}
+.o3dmap tr.o3mgrp th{text-align:left;font-size:12.5px;color:var(--muted);background:var(--bg);padding:6px 8px;letter-spacing:.05em}
+.o3dmap td.c{transition:opacity .2s,background .2s}
+.o3dmap td.dim{opacity:.22}
+.o3dmap td.col{background:color-mix(in srgb,var(--drug) 6%,transparent)}
+.o3dmap tr.sel td{background:color-mix(in srgb,var(--drug) 6%,transparent)}
+.o3dmap td.hi{opacity:1;background:color-mix(in srgb,var(--drug) 14%,transparent)}
+.o3minfo{margin-top:10px;padding:10px 14px;border-radius:10px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--drug);min-height:3em}
+.o3scen{margin-bottom:12px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.o3scen p{margin:0 0 6px}
+.o3scen .o3scent{margin:8px 0 0;color:var(--ink)}
