@@ -231,3 +231,59 @@ DM.nhi = {
   },
   none: { tirzepatide: '本版 5.1 節沒有 tirzepatide 的給付條文；是否給付、條件為何，請查健保署現行公告與藥品給付項目。' }
 };
+
+/* ---------- 台中榮總品項 ----------
+   依臺中榮總藥品手冊查詢系統整理（2026-12-10，藥理分類 682xxx Anti-DM 52 筆、682008 Insulins 20 筆）。
+   比照 insomnia-oncall：公開網站不放藥碼、不放缺藥標記；已標「停用」的品項不列。 */
+DM.vghtc = {
+  asOf: '2026-12-10',
+  url: 'https://www3.vghtc.gov.tw:8443/pharmacyHandbook/#/handbook/search',
+  items: {
+    metformin: [
+      ['單方', 'Glucophage 庫魯化錠 500 mg；C.T.L. XR 驅糖樂持續錠 500 mg；Glucomin X.R. 立克醣緩釋錠 500 mg'],
+      ['含 metformin 的複方', 'Janumet、Galvus Met、Vildamet、Trajenta Duo（DPP-4i）；Jardiance Duo、Xigduo XR（SGLT2i）；Actosmet（pioglitazone）；Glucomet、Amamet、AmaryL M（SU）——品項見各類藥物頁']
+    ],
+    su: [
+      ['單方', 'AmaryL 瑪爾胰錠 2 mg、GlimaryL 革理蔓錠 2 mg（glimepiride）；Diamicron MR 岱蜜克龍持續性藥效錠 60 mg（gliclazide）；Minidiab 滅糖尿錠 5 mg（glipizide）；Gliben 固利康錠 5 mg（glibenclamide）'],
+      ['複方', 'Glucomet 克醣美錠 5/500 mg（glyburide／metformin）；Amamet 愛糖降膜衣錠 2/500 mg、AmaryL M 美爾胰膜衣錠 2/500 mg（glimepiride／metformin）']
+    ],
+    glinide: [
+      ['單方', 'Repaglinide 柔醣錠 1 mg'],
+      ['未收載', 'Nateglinide、mitiglinide']
+    ],
+    agi: [
+      ['單方', 'Glucobay 醣祿錠 50 mg、100 mg（acarbose）；Diaban 抑醣錠 100 mg（miglitol）']
+    ],
+    tzd: [
+      ['單方', 'Actos 愛妥糖錠 30 mg（pioglitazone）'],
+      ['複方', 'Actosmet 愛妥蜜膜衣錠 15/850 mg（pioglitazone／metformin）；Oseni 歐欣尼膜衣錠 25/30 mg（alogliptin／pioglitazone）']
+    ],
+    dpp4i: [
+      ['單方', 'Januvia 佳糖維膜衣錠 100 mg（sitagliptin）；Trajenta 糖漸平膜衣錠 5 mg（linagliptin）；Galvus 高糖優適錠 50 mg（vildagliptin）；Onglyza 昂格莎膜衣錠 2.5 mg、5 mg（saxagliptin）；Nesina 耐釋糖膜衣錠 25 mg（alogliptin）'],
+      ['＋metformin', 'Janumet 捷糖穩膜衣錠 50/500 mg；Galvus Met 高糖優美膜衣錠 50/850 mg；Vildamet 複維醣膜衣錠 50/500 mg；Trajenta Duo 糖倍平膜衣錠 2.5/850 mg'],
+      ['＋SGLT2i／TZD', 'Glyxambi 糖順平膜衣錠 25/5 mg（empagliflozin／linagliptin）；Qtern 控糖穩膜衣錠 5/10 mg（saxagliptin／dapagliflozin）；Oseni 歐欣尼膜衣錠 25/30 mg（alogliptin／pioglitazone）']
+    ],
+    sglt2i: [
+      ['單方', 'Forxiga 福適佳膜衣錠 10 mg（dapagliflozin）；Jardiance 恩排糖膜衣錠 10 mg、25 mg（empagliflozin）；Canaglu 可拿糖膜衣錠 100 mg（canagliflozin）'],
+      ['＋metformin', 'Jardiance Duo 恩美糖膜衣錠 12.5/850 mg；Xigduo XR 釋多糖持續藥效膜衣錠 10/1000 mg'],
+      ['＋DPP-4i', 'Glyxambi 糖順平膜衣錠 25/5 mg；Qtern 控糖穩膜衣錠 5/10 mg'],
+      ['未收載', 'Ertugliflozin（Steglatro、Steglujan）']
+    ],
+    glp1ra: [
+      ['注射', 'Ozempic 胰妥讚注射劑 4 mg/3 mL（semaglutide，每週一次）；Trulicity 易週糖注射劑 1.5 mg/0.5 mL（dulaglutide）；Victoza 胰妥善注射液 18 mg/3 mL（liraglutide）'],
+      ['口服', 'Rybelsus 瑞倍適錠 3 mg、7 mg、14 mg（semaglutide）'],
+      ['＋基礎胰島素', 'Soliqua 爽胰達注射劑（insulin glargine 100 U＋lixisenatide 50 mcg/mL）'],
+      ['減重劑型', 'Saxenda 善纖達注射液 18 mg/3 mL（liraglutide）；Wegovy 週纖達諾特筆 1 mg、1.7 mg、2.4 mg（semaglutide）'],
+      ['未收載', 'Exenatide、lixisenatide 單方']
+    ],
+    tirzepatide: [
+      ['注射', 'Mounjaro 猛健樂筆 2.5 mg、5 mg、10 mg/0.6 mL']
+    ],
+    insulin: [
+      ['基礎', 'Toujeo 糖德仕注射劑 450 U/1.5 mL（glargine U300）；Tresiba 諾胰保諾特筆（degludec）；Levemir 瑞和密爾諾易筆（detemir）；Insulatard HM 因速來達胰島素注射液（NPH）。Lantus（glargine U100）已標示停用'],
+      ['餐時', 'NovoRapid 諾和瑞諾易筆（aspart）；Actrapid HM 愛速基因人體胰島素（regular）；Gensulin R（regular，專案品項）。Lispro 單方、glulisine 未收載'],
+      ['預混', 'Humulin 70/30 優泌林-混合型；Humalog Mix 25、Mix 50 優泌樂筆-混合型（lispro）；NovoMix 30、50 諾和密斯諾易筆（aspart）；Ryzodeg 70/30 諾胰得諾特筆（degludec／aspart）'],
+      ['＋GLP-1 RA', 'Soliqua 爽胰達注射劑（glargine／lixisenatide）']
+    ]
+  }
+};
