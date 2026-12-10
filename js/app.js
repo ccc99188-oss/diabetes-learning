@@ -435,7 +435,8 @@
     ${doneBtn('drugs')}`;
   }
 
-  let drugView = 'r';
+  let drugView = 'r', drugFig = false;
+  document.addEventListener('toggle', e => { if (e.target.id === 'dg-fold') { drugFig = e.target.open; const h = e.target.querySelector('.dgfold-hint'); if (h) h.textContent = drugFig ? '收合' : '看動畫'; } }, true);
   function vDrug(id) {
     const d = DM.drugById[id];
     if (!d) return vDrugs();
@@ -467,16 +468,17 @@
     return `<p><a href="#drugs">← 所有藥物</a></p>
     <div class="row" style="justify-content:space-between"><div><h1 style="margin-bottom:4px">${esc(d.name)}</h1><p class="lede" style="margin:0">${esc(d.zh)}${atLeast('stu') ? '　｜　' + esc(d.examples) : ''}</p></div>${starBtn('drug-' + id, d.name, '#drug-' + id)}</div>
     ${DM.poolDrugs[id] ? `<div class="drugbox" style="margin-top:14px"><b>在血糖水池中的位置</b>：${esc(DM.poolDrugs[id].where)}——${esc(DM.poolDrugs[id].how)}。${fmt(DM.poolDrugs[id].note)}　<a href="#pool-${id}">在水池模擬器中開啟 →</a></div>` : ''}
-    <div class="grid2" style="margin-top:16px">
-      <div style="position:sticky;top:72px">
+    <details class="dgfold" id="dg-fold"${drugFig ? ' open' : ''}>
+      <summary><b>全身流向動畫</b><span>主要作用：${d.organs.map(o => `<span style="color:${DM.organById[o].color}">${DM.organById[o].name}</span>`).join('、')}</span><span class="dgfold-hint">${drugFig ? '收合' : '看動畫'}</span></summary>
+      <div class="dgfig">
         <div class="row"><div class="seg" role="group" aria-label="三階段比較"><button type="button" data-after="n" aria-pressed="${drugView === 'n'}">① 正常餐後</button><button type="button" data-after="d" aria-pressed="${drugView === 'd'}">② 糖尿病餐後</button><button type="button" data-after="r" aria-pressed="${drugView === 'r'}">③ 用藥後</button></div></div>
         <div class="fig">${drugView === 'n' ? DM.bodyMap({ state: 'pf', id: 'dg' }) : DM.bodyMap({ state: 'dp', drugs: drugView === 'r' ? [id] : [], bad: Object.keys(d.cover).filter(k => d.cover[k][0] === 2), octet: drugView === 'd', id: 'dg' })}</div>
         ${flowLegend(true)}
         ${DM.flowReadout(drugView === 'n' ? 'pf' : 'dp', drugView === 'r' ? [id] : [], DM.flows.filter(f => changed.includes(f.id)).map(f => f.id))}
         <p class="note">虛線圈＝此藥主要作用的缺陷。流向強度為教學示意，用來比較方向，不代表實際測量值或療效大小。</p>
       </div>
-      <dl class="dl">${items.join('')}</dl>
-    </div>`;
+    </details>
+    <dl class="dl" style="margin-top:16px">${items.join('')}</dl>`;
   }
 
   /* ---------- Module 5 合併治療 ---------- */
