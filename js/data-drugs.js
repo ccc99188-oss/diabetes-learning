@@ -190,3 +190,44 @@ DM.drugs = [
 DM.drugById = {};
 DM.drugs.forEach(d => { DM.drugById[d.id] = d; });
 DM.drugOrder = ['metformin', 'sglt2i', 'glp1ra', 'tirzepatide', 'dpp4i', 'tzd', 'su', 'glinide', 'agi', 'insulin'];
+
+/* ---------- 健保給付規定（藥品給付規定 第 5 節 5.1 糖尿病用藥） ----------
+   依健保署第 5 節 PDF 逐條整理（檔案產生日期 2026/8/21；5.1 最近一次修訂 114/6/1）。
+   只摘錄 5.1 的條文；其他適應症（例如 SGLT2 抑制劑用於心衰竭、慢性腎病）的給付不在本節。 */
+DM.nhi = {
+  asOf: '健保署「藥品給付規定」第 5 節（檔案日期 2026/8/21；5.1 最近修訂 114/6/1）',
+  url: 'https://www.nhi.gov.tw/ch/dl-42511-66ac909b574f4f5c9c1c96042873cab4-1.pdf',
+  common: { c: '5.1 第 2 點(1)、(3)', d: '105/5/1、114/6/1', t: '原則上第二型糖尿病應優先使用 metformin，或考慮早期開始使用胰島素；除過敏、禁忌症、不能耐受或仍無法理想控制血糖的情形下，才可使用其他類口服降血糖藥物。使用三種口服降血糖藥物仍無法理想控制血糖者，宜考慮給予胰島素治療。' },
+  rules: {
+    metformin: [],
+    su: [],
+    glinide: [],
+    agi: [{ c: '5.1.1', d: '86/1/1、87/4/1、89/6/1、91/7/1、98/12/1', t: 'Acarbose（如 Glucobay）、miglitol（如 Diaban）：限用於非胰島素依賴型糖尿病之治療。' }],
+    tzd: [{ c: '5.1 第 2 點(2)', d: '105/5/1、114/6/1', t: 'TZD 製劑限用於已接受過最大耐受劑量的 metformin 仍無法理想控制血糖之第二型糖尿病病人。' }],
+    dpp4i: [
+      { c: '5.1 第 2 點(2)', d: '105/5/1、114/6/1', t: 'DPP-4 抑制劑及其複方限用於已接受過最大耐受劑量的 metformin 仍無法理想控制血糖之第二型糖尿病病人；SGLT-2 抑制劑與 DPP-4 抑制劑及其複方製劑宜二種擇一種使用。' },
+      { c: '5.1.6–5.1.8', d: '108/1/1–109/5/1', t: 'SGLT-2 抑制劑＋DPP-4 抑制劑複方（empagliflozin＋linagliptin，如 Glyxambi；dapagliflozin＋saxagliptin，如 Qtern；ertugliflozin＋sitagliptin，如 Steglujan）：每日限處方 1 粒；限用於已接受過最大耐受劑量的 metformin，且併用其中一個成分治療至少 6 個月，HbA1c 仍高於 7.5% 者。' },
+      { c: '5.1.3.2 第 4 點', d: '109/5/1', t: 'GLP-1 受體促效劑不得與 DPP-4 抑制劑併用。' }
+    ],
+    sglt2i: [
+      { c: '5.1 第 2 點(2)', d: '105/5/1、114/6/1', t: 'SGLT-2 抑制劑及其複方限用於已接受過最大耐受劑量的 metformin 仍無法理想控制血糖之第二型糖尿病病人；SGLT-2 抑制劑與 DPP-4 抑制劑及其複方製劑宜二種擇一種使用。' },
+      { c: '5.1.5', d: '105/5/1、107/3/1、108/7/1', t: 'Dapagliflozin（如 Forxiga）、empagliflozin（如 Jardiance）、canagliflozin（如 Canaglu）、ertugliflozin（如 Steglatro）每日最多處方 1 粒；empagliflozin／metformin 複方（如 Jardiance Duo）每日最多 2 粒；dapagliflozin／metformin 複方（如 Xigduo XR）每日最多 1 粒。' },
+      { c: '5.1.6–5.1.8', d: '108/1/1–109/5/1', t: 'SGLT-2 抑制劑＋DPP-4 抑制劑複方（如 Glyxambi、Qtern、Steglujan）：每日限處方 1 粒；限用於已接受過最大耐受劑量的 metformin，且併用其中一個成分治療至少 6 個月，HbA1c 仍高於 7.5% 者。' },
+      { c: '5.1.3.2 第 4 點', d: '109/5/1', t: 'GLP-1 受體促效劑不得與 SGLT-2 抑制劑併用。' }
+    ],
+    glp1ra: [
+      { c: '5.1.3.2 第 1 點', d: '109/5/1', t: 'Liraglutide（如 Victoza）、dulaglutide（如 Trulicity）、lixisenatide（如 Lyxumia）、semaglutide（如 Ozempic）：限用於已接受過最大耐受劑量的 metformin 及／或 sulfonylurea，且併用下列其中一種持續 6 個月之後，HbA1c 仍高於 8.5% 的第二型糖尿病病人：SGLT-2 抑制劑、DPP-4 抑制劑、SGLT-2＋DPP-4 複方、insulin。' },
+      { c: '5.1.3.2 第 2 點', d: '', t: '已接受前述口服降血糖藥物及／或基礎胰島素治療仍未達理想血糖控制時，與口服降血糖藥物及／或基礎胰島素併用。' },
+      { c: '5.1.3.2 第 3 點', d: '109/12/1', t: '發生重大心血管事件（如心肌梗塞、接受冠狀動脈或其他動脈血管再通術、動脈硬化相關之缺血性腦中風）的病人，接受過最大耐受劑量的 metformin 後仍無法理想控制血糖者，可考慮不須使用其他口服降血糖藥品，而考慮使用 liraglutide、dulaglutide 或 semaglutide。' },
+      { c: '5.1.3.2 第 4、5 點', d: '109/5/1、109/8/1', t: '不得與 DPP-4 抑制劑、SGLT-2 抑制劑併用。109 年 5 月 1 日前已依生效前之給付規定使用本類藥物的病人，得繼續使用原藥物至醫師更新處方內容。' },
+      { c: '5.1.3.1', d: '100/5/1、105/5/1、107/4/1', t: 'Exenatide（如 Byetta）：限用於已接受過最大耐受劑量的 metformin 及／或 sulfonylurea 仍無法理想控制血糖之第二型糖尿病患者；不得與 insulin、DPP-4 抑制劑、SGLT-2 抑制劑併用。' },
+      { c: '5.1.3.3', d: '108/7/1、110/7/1', t: 'Lixisenatide＋insulin glargine 複方（如 Soliqua）：限用於已接受過最大耐受劑量的 metformin 及／或 sulfonylurea，且併用 SGLT-2 抑制劑、DPP-4 抑制劑、SGLT-2＋DPP-4 複方或 insulin（每日劑量少於 60 單位）其中一種持續 6 個月之後，HbA1c 仍高於 8.0% 的第二型糖尿病成人病人；不得與 DPP-4 抑制劑、SGLT-2 抑制劑併用。' }
+    ],
+    tirzepatide: [],
+    insulin: [
+      { c: '5.1 第 1 點(1)', d: '105/5/1', t: '給付的藥品種類包括各廠牌短、中、長效、速效或預混型胰島素。' },
+      { c: '5.1.3.3', d: '108/7/1、110/7/1', t: '含 lixisenatide 及 insulin glargine 的複方（如 Soliqua）另有條件，見 GLP-1 受體促效劑頁。' }
+    ]
+  },
+  none: { tirzepatide: '本版 5.1 節沒有 tirzepatide 的給付條文；是否給付、條件為何，請查健保署現行公告與藥品給付項目。' }
+};

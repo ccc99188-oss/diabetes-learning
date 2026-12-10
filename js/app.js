@@ -457,6 +457,9 @@
     add(13, '重要臨床研究', 'Key trials', d.studies.length ? `<ul style="margin:0;padding-left:1.2em">${d.studies.map(s => { const x = DM.studyById[s]; return `<li><a href="https://doi.org/${x.doi}" target="_blank" rel="noopener"><b>${esc(x.name)}</b></a>（${esc(x.journal)} ${x.year}）：${esc(x.finding)}</li>`; }).join('')}</ul>` : '沒有大型結果試驗。', 'clin');
     const qs = DM.quiz.filter(q => q.tag === id && atLeast(q.lvl));
     add(14, '記憶口訣及自我測驗', 'Memory', `<div class="okbox"><b>口訣</b>：${fmt(d.mnemo)}</div>${qs.map(q => quizItem(q)).join('') || '<p class="note">本模式沒有對應題目，可切換學習深度。</p>'}`);
+    { const N = DM.nhi, rs = (N.common && !['glp1ra', 'tirzepatide'].includes(id) ? [N.common] : []).concat(N.rules[id] || []);
+      add(15, '健保給付規定', 'NHI 5.1', `${rs.length ? `<ul style="margin:0;padding-left:1.2em">${rs.map(r => `<li><b>${esc(r.c)}</b>${r.d ? `<small class="note" style="border:0;padding:0">（${esc(r.d)}）</small>` : ''}：${esc(r.t)}</li>`).join('')}</ul>` : ''}${N.none[id] ? `<p style="margin:4px 0">${esc(N.none[id])}</p>` : ''}
+        <p class="note" style="margin-top:6px">整理自 <a href="${N.url}" target="_blank" rel="noopener">${esc(N.asOf)}</a>，括號內是條文修訂日期。規定會修訂，開立前請以健保署現行公告與院內規定為準。其他適應症（例如 SGLT2 抑制劑用於心衰竭、慢性腎病）的給付不在 5.1，這裡未列入。</p>`); }
     const changed = Object.keys(d.fix);
     return `<p><a href="#drugs">← 所有藥物</a></p>
     <div class="row" style="justify-content:space-between"><div><h1 style="margin-bottom:4px">${esc(d.name)}</h1><p class="lede" style="margin:0">${esc(d.zh)}${atLeast('stu') ? '　｜　' + esc(d.examples) : ''}</p></div>${starBtn('drug-' + id, d.name, '#drug-' + id)}</div>
