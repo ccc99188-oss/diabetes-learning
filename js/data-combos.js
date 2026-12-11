@@ -43,7 +43,7 @@ DM.pairs = {
   'glp1ra+agi': { v: 'caution', t: '兩者皆有腸胃道副作用。', w: ['腸胃道副作用相加'] },
   'metformin+agi': { v: 'caution', t: '可合併，但腸胃道副作用（腹瀉、脹氣）可能相加。', w: ['腸胃道副作用相加'] },
 
-  /* 以下 14 組 2026-12-11 由 Claude 依 PubMed 摘要新增，判定等級比照既有相近組合；待使用者核對 */
+  /* 以下 14 組 2026-12-11 由 Claude 依 PubMed 摘要新增，判定等級比照既有相近組合；使用者同日同意公開 */
   'metformin+glinide': { v: 'caution', t: 'Metformin 主要降空腹血糖，glinide 主要降餐後血糖，作用互補。隨機試驗中合併的 HbA1c 降幅大於任一單藥。{P}[[horton00]][[moses99]]', w: ['低血糖與體重增加來自 glinide', '隨餐服用，沒吃就不吃藥'] },
   'sglt2i+glinide': { v: 'caution', t: '作用部位不同（腎臟 vs β 細胞）。日本 52 週試驗中，glinide 加 empagliflozin 可降 HbA1c，低血糖比加在 SU 上少。[[araki15]]', w: ['低血糖來自 glinide，加上 SGLT2i 時考慮降低 glinide 劑量', '隨餐服用 glinide，沒吃就不吃藥'] },
   'sglt2i+agi': { v: 'useful', t: '都不靠胰島素作用：一個增加尿糖，一個延緩腸道吸收；單用都不增加低血糖。日本 52 週試驗中，AGI 加 empagliflozin 可降 HbA1c。[[araki15]]', w: ['AGI 引起腹瀉時，要留意 SGLT2i 的容積不足'] },
