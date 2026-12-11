@@ -436,13 +436,16 @@
   }
 
   let drugView = 'r', drugFig = false;
-  document.addEventListener('toggle', e => { if (e.target.id === 'dg-fold') { drugFig = e.target.open; const h = e.target.querySelector('.dgfold-hint'); if (h) h.textContent = drugFig ? '收合' : '看動畫'; } }, true);
+  const drugOpen = {};
+  document.addEventListener('toggle', e => { if (e.target.id === 'dg-fold') { drugFig = e.target.open; const h = e.target.querySelector('.dgfold-hint'); if (h) h.textContent = drugFig ? '收合' : '看動畫'; } else if (e.target.dataset && e.target.dataset.dfold) { drugOpen[e.target.dataset.dfold] = e.target.open; e.target.querySelector('.dgfold-hint').textContent = e.target.open ? '收合' : '展開'; } }, true);
   function vDrug(id) {
     const d = DM.drugById[id];
     if (!d) return vDrugs();
     if (!S.seen.includes(id)) { S.seen.push(id); save('seen'); }
     const items = [];
     const add = (n, title, sub, html, lvl) => { if (atLeast(lvl || 'lay') && html) items.push(`<dt>${n}. ${title}${sub ? `<small>${sub}</small>` : ''}</dt><dd>${html}</dd>`); };
+    const folds = [];
+    const fold = (n, title, info, html) => folds.push(`<details class="dgfold" data-dfold="${n}"${drugOpen[n] ? ' open' : ''}><summary><b>${n}. ${title}</b><span class="dgfold-info">${info}</span><span class="dgfold-hint">${drugOpen[n] ? '收合' : '展開'}</span></summary><div class="dgbody">${html}</div></details>`);
     add(1, '主要作用器官', 'Primary site', d.organs.map(o => `<span class="tag" style="color:${DM.organById[o].color};border-color:${DM.organById[o].color}">${DM.organById[o].name}</span>`).join(''));
     add(2, '作用受體、酵素或轉運蛋白', 'Target', fmt(pick(d.target)), 'stu');
     add(3, '分子與細胞作用機轉', 'Mechanism', fmt(pick(d.mech)));
@@ -457,12 +460,12 @@
     add(12, '適合使用的患者', 'Who benefits', fmt(pick(d.suited)));
     add(13, '重要臨床研究', 'Key trials', d.studies.length ? `<ul style="margin:0;padding-left:1.2em">${d.studies.map(s => { const x = DM.studyById[s]; return `<li><a href="https://doi.org/${x.doi}" target="_blank" rel="noopener"><b>${esc(x.name)}</b></a>（${esc(x.journal)} ${x.year}）：${esc(x.finding)}</li>`; }).join('')}</ul>` : '沒有大型結果試驗。', 'clin');
     const qs = DM.quiz.filter(q => q.tag === id && atLeast(q.lvl));
-    add(14, '記憶口訣及自我測驗', 'Memory', `<div class="okbox"><b>口訣</b>：${fmt(d.mnemo)}</div>${qs.map(q => quizItem(q)).join('') || '<p class="note">本模式沒有對應題目，可切換學習深度。</p>'}`);
+    fold(14, '記憶口訣及自我測驗', qs.length ? `口訣＋${qs.length} 題` : '口訣', `<div class="okbox"><b>口訣</b>：${fmt(d.mnemo)}</div>${qs.map(q => quizItem(q)).join('') || '<p class="note">本模式沒有對應題目，可切換學習深度。</p>'}`);
     { const V = DM.vghtc, vs = V.items[id] || [];
-      add(15, '台中榮總品項', 'VGHTC', `${vs.length ? `<ul style="margin:0;padding-left:1.2em">${vs.map(([k, t]) => `<li><b>${esc(k)}</b>：${esc(t)}</li>`).join('')}</ul>` : '<p style="margin:0">台中榮總未收載。</p>'}
+      fold(15, '台中榮總品項', '商品名與劑量', `${vs.length ? `<ul style="margin:0;padding-left:1.2em">${vs.map(([k, t]) => `<li><b>${esc(k)}</b>：${esc(t)}</li>`).join('')}</ul>` : '<p style="margin:0">台中榮總未收載。</p>'}
         <p class="note" style="margin-top:6px">依<a href="${V.url}" target="_blank" rel="noopener">臺中榮總藥品手冊查詢系統</a>整理（${V.asOf}），品項與供貨會變動，開立前請查院內藥品資料；其他醫院請依自己的處方集。</p>`); }
     { const N = DM.nhi, rs = (N.common && !['glp1ra', 'tirzepatide'].includes(id) ? [N.common] : []).concat(N.rules[id] || []);
-      add(16, '健保給付規定', 'NHI 5.1', `${rs.length ? `<ul style="margin:0;padding-left:1.2em">${rs.map(r => `<li><b>${esc(r.c)}</b>${r.d ? `<small class="note" style="border:0;padding:0">（${esc(r.d)}）</small>` : ''}：${esc(r.t)}</li>`).join('')}</ul>` : ''}${N.none[id] ? `<p style="margin:4px 0">${esc(N.none[id])}</p>` : ''}
+      fold(16, '健保給付規定', '第 5 節 5.1', `${rs.length ? `<ul style="margin:0;padding-left:1.2em">${rs.map(r => `<li><b>${esc(r.c)}</b>${r.d ? `<small class="note" style="border:0;padding:0">（${esc(r.d)}）</small>` : ''}：${esc(r.t)}</li>`).join('')}</ul>` : ''}${N.none[id] ? `<p style="margin:4px 0">${esc(N.none[id])}</p>` : ''}
         <p class="note" style="margin-top:6px">整理自 <a href="${N.url}" target="_blank" rel="noopener">${esc(N.asOf)}</a>，括號內是條文修訂日期。規定會修訂，開立前請以健保署現行公告與院內規定為準。其他適應症（例如 SGLT2 抑制劑用於心衰竭、慢性腎病）的給付不在 5.1，這裡未列入。</p>`); }
     const changed = Object.keys(d.fix);
     return `<p><a href="#drugs">← 所有藥物</a></p>
@@ -478,7 +481,8 @@
         <p class="note">虛線圈＝此藥主要作用的缺陷。流向強度為教學示意，用來比較方向，不代表實際測量值或療效大小。</p>
       </div>
     </details>
-    <dl class="dl" style="margin-top:16px">${items.join('')}</dl>`;
+    <dl class="dl" style="margin-top:16px">${items.join('')}</dl>
+    ${folds.join('')}`;
   }
 
   /* ---------- Module 5 合併治療 ---------- */

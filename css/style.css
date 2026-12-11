@@ -640,3 +640,6 @@ g.m1o:focus-visible .hit,g.m1o:hover .hit{stroke:var(--teal);stroke-width:2;stro
 .dgfold[open]>summary::before{content:'▾'}
 .dgfold-hint{margin-left:auto;font-size:.85em;color:var(--drug);border:1px solid currentColor;border-radius:999px;padding:1px 10px}
 .dgfig{padding:0 14px 12px;max-width:620px;margin:0 auto}
+.dgfold-info{color:var(--muted);font-size:.9em}
+.dgbody{padding:2px 16px 14px}
+.dl+.dgfold~.dgfold{margin-top:10px}
