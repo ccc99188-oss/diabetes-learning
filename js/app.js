@@ -503,7 +503,6 @@
         const st = direct.length ? `<b style="color:var(--drug)">已直接介入</b>${direct.length > 1 ? '（重疊）' : ''}` : ind.length ? '<span style="color:var(--teal)">僅次要／間接</span>' : '<span style="color:var(--path)">未介入</span>';
         return `<tr><td><a href="#octet-${o.id}">${o.title}</a></td>${cells}<td>${st}</td></tr>`;
       }).join('');
-      const untouched = DM.octet.filter(o => !drugs.some(d => d.cover[o.id]));
       const overlap = DM.octet.filter(o => drugs.filter(d => (d.cover[o.id] || [0])[0] === 2).length > 1);
       const redund = pathwayGroups.map(g => ({ g, hit: sel.filter(id => g.ids.includes(id)) })).filter(x => x.hit.length > 1);
       const pairs = [];
@@ -512,36 +511,40 @@
       const hypo = hypoDrugs.length >= 2 ? '高：同時使用兩種以上會增加低血糖的藥（' + hypoDrugs.map(id => DM.drugById[id].abbr).join('、') + '）。' : hypoDrugs.length === 1 ? `中至高：來自 ${DM.drugById[hypoDrugs[0]].name}；合併其他降糖藥使血糖下降後，原本的低血糖風險會更明顯，常需調降劑量。` : '低：所選藥物單用都不會造成低血糖，合併也通常維持低風險。';
       const gi = sel.filter(id => ['metformin', 'glp1ra', 'tirzepatide', 'agi'].includes(id));
       const lens = [['減少流入', ['metformin', 'agi']], ['增加流出', ['sglt2i']], ['補強控制訊號（胰島素↑／升糖素↓）', ['glp1ra', 'tirzepatide', 'dpp4i', 'su', 'glinide', 'insulin']], ['提高組織對胰島素的反應', ['tzd']]];
-      res = `<h2>水池觀點：每個藥轉哪一個水龍頭</h2>
-      <div class="grid2"><div class="tbl"><table><tbody>${lens.map(([t, ids]) => { const hit = sel.filter(id => ids.includes(id)); return `<tr><td><b>${t}</b></td><td>${hit.length ? hit.map(id => `<span style="color:var(--drug);font-weight:700">${esc(DM.drugById[id].abbr)}</span>`).join('、') : '<span class="muted">—</span>'}</td></tr>`; }).join('')}</tbody></table></div>
-      <div><p>作用方向不同的藥（例如一個減少流入、一個增加流出）在機轉上互補；同一個水龍頭、同一條路徑的藥（如 GLP-1 RA 與 DPP-4i）則是重疊。</p><a class="btn small" href="#pool-combo" style="text-decoration:none">把這個組合放進水池模擬器 →</a></div></div>
-      <h2>機轉涵蓋：已介入與未介入</h2>
+      const order = { avoid: 0, caution: 1, useful: 2, common: 3 };
+      const P = pairs.map(([a, b]) => ({ a, b, key: DM.pairKey(a, b), p: DM.getPair(a, b) })).sort((x, y) => (x.p ? order[x.p.v] : -1) - (y.p ? order[y.p.v] : -1));
+      const nhi = DM.comboNhi(sel), ban = { 'glp1ra+sglt2i': '健保：不得併用', 'glp1ra+dpp4i': '健保：不得併用', 'sglt2i+dpp4i': '健保：二擇一' };
+      const banOf = x => ban[x.a + '+' + x.b] || ban[x.b + '+' + x.a] || '';
+      const fdc = P.filter(x => DM.vghFdc[x.key]);
+      const kName = { no: '不得併用', one: '二擇一', cond: '給付條件', info: '提醒' };
+      res = `<h2>結論：這樣合併好不好</h2>
+      ${P.length ? P.map(x => { const v = x.p ? DM.verdicts[x.p.v] : null, bn = banOf(x); return `<div class="verdict ${v ? v.cls : ''}" style="${v ? '' : 'border-color:var(--line);background:var(--panel)'}"><b class="vt">${esc(DM.drugById[x.a].name)} ＋ ${esc(DM.drugById[x.b].name)}</b><div class="vtags"><span class="vtag">${v ? v.name : '本站未整理此組合'}</span>${bn ? `<span class="vtag vban">${bn}</span>` : ''}</div>${x.p ? `<p style="margin:0 0 6px">${fmt(x.p.t)}</p><ul style="margin:0;padding-left:1.2em">${x.p.w.map(w => `<li>${fmt(w)}</li>`).join('')}</ul>` : ''}</div>`; }).join('') : '<p class="note">再選一種藥物，就會顯示這對組合的證據與注意事項。</p>'}
+      ${P.length > 1 ? '<p class="note">選三種以上藥物時，這裡逐對列出，最需要注意的排在前面；本站沒有整理三種藥一起用的證據。</p>' : ''}
+      <p><b>低血糖風險</b>　${hypo}</p>
+      ${gi.length > 1 ? `<p class="alert">腸胃道副作用可能相加：${gi.map(id => DM.drugById[id].abbr).join('、')}。</p>` : ''}
+      <h2>健保給付與台中榮總複方</h2>
+      <div class="grid2 cbnhi"><div><h3>健保給付規定</h3>${nhi.length ? `<ul>${nhi.map(n => `<li><span class="vtag nh-${n.k}">${kName[n.k]}</span> ${esc(n.t)}<small class="muted">（${esc(n.c)}）</small></li>`).join('')}</ul>` : '<p>所選藥物在 5.1 節沒有針對合併使用的限制。</p>'}
+        <p class="note">整理自 <a href="${DM.nhi.url}" target="_blank" rel="noopener">${esc(DM.nhi.asOf)}</a>。規定會修訂，開立前請查現行公告；SGLT2i 用於心衰竭、慢性腎病的給付不在 5.1，這裡未列入。</p></div>
+      <div><h3>台中榮總有的複方</h3>${fdc.length ? `<ul>${fdc.map(x => DM.vghFdc[x.key].map(t => `<li>${esc(t)}</li>`).join('')).join('')}</ul>` : `<p>${P.length ? '所選藥物沒有對應的固定劑量複方。' : '選兩種以上藥物，會列出對應的複方。'}</p>`}
+        <p class="note">依<a href="${DM.vghtc.url}" target="_blank" rel="noopener">臺中榮總藥品手冊查詢系統</a>整理（${DM.vghtc.asOf}），品項與供貨會變動。</p></div></div>
+      <h2>機轉互補：介入了哪些缺陷</h2>
+      <p>${lens.map(([t, ids]) => { const hit = sel.filter(id => ids.includes(id)); return hit.length ? `<b>${t}</b>：<span style="color:var(--drug);font-weight:700">${hit.map(id => esc(DM.drugById[id].abbr)).join('、')}</span>` : ''; }).filter(Boolean).join('　｜　')}</p>
+      ${redund.length ? `<p class="alert">${redund.map(x => `${x.hit.map(id => DM.drugById[id].abbr).join('、')} 走同一條${x.g.t}，屬於重疊而非互補。`).join('')}</p>` : ''}
       <div class="tbl"><table><thead><tr><th>八重奏缺陷</th>${drugs.map(d => `<th class="c">${d.abbr}</th>`).join('')}<th>狀態</th></tr></thead><tbody>${rows}</tbody></table></div>
       <div class="legend"><span><span class="cov cov2"></span> 主要／直接作用</span><span><span class="cov cov1"></span> 次要或間接</span><span><span class="cov cov0"></span> 無作用</span></div>
-      <div class="note"><b>不能用涵蓋格數評分。</b>涵蓋缺陷的數量不等於降 HbA1c 幅度，更不等於心腎結果：SGLT2i 只作用在腎臟一格，卻有最一致的心衰竭與腎臟結果證據。</div>
-      <div class="grid2" style="margin-top:14px">
-        <div>
-          <h3>互補</h3><p>${sel.length > 1 ? `所選藥物直接作用於：${DM.octet.filter(o => drugs.some(d => (d.cover[o.id] || [0])[0] === 2)).map(o => DM.organById[o.id].name).join('、')}。作用部位或分子機轉不同的組合，在機轉上互補；互補是理解藥理的工具，不代表療效相加。` : '再選一種藥物以比較互補性。'}</p>
-          <h3>重疊</h3><p>${overlap.length ? overlap.map(o => o.title).join('、') + ' 有兩種以上藥物直接作用。' : '沒有直接作用的重疊。'}${redund.length ? `<span class="alert" style="display:block">${redund.map(x => `${x.hit.map(id => DM.drugById[id].abbr).join(' 與 ')} 走同一條${x.g.t}，屬於重疊而非互補。`).join('')}</span>` : ''}${overlap.length && !redund.length ? ' 作用機轉不同（例如 metformin 與 TZD 都作用於肝臟，但分子機轉不同），重疊不一定代表無效。' : ''}</p>
-          <h3>尚未介入</h3><p>${untouched.length ? untouched.map(o => `<a href="#octet-${o.id}">${o.title}</a>`).join('、') : '八個缺陷都有至少一種藥物作用（這不代表治療一定足夠）。'}</p>
-        </div>
-        <div class="fig">${DM.bodyMap({ state: 'dp', drugs: sel, id: 'cb' })}${flowLegend(true)}</div>
-      </div>
-      <h2>兩兩組合評估</h2>
-      ${pairs.length ? pairs.map(([a, b]) => { const p = DM.getPair(a, b); const v = p ? DM.verdicts[p.v] : null; return `<div class="verdict ${v ? v.cls : ''}" style="${v ? '' : 'border-color:var(--line);background:var(--panel)'}"><b class="vt">${esc(DM.drugById[a].name)} ＋ ${esc(DM.drugById[b].name)}　${v ? `｜${v.name}` : '｜本站未整理此組合'}</b>${p ? `<p style="margin:0 0 6px">${fmt(p.t)}</p><ul style="margin:0;padding-left:1.2em">${p.w.map(w => `<li>${fmt(w)}</li>`).join('')}</ul>` : '<p style="margin:0">沒有找到針對此組合的證據整理；以下只依各藥物本身特性列出注意事項，不預測合併後的實際療效。</p>'}</div>`; }).join('') : '<p class="note">選擇兩種以上藥物，會顯示每一對組合的證據與注意事項。</p>'}
-      <div class="grid2">
-        <div><h3>低血糖風險</h3><p>${hypo}</p>
-        <h3>體重</h3><ul>${drugs.map(d => `<li>${esc(d.name)}：${esc(d.weight.t)}</li>`).join('')}</ul></div>
-        <div><h3>常見不良反應</h3><ul>${drugs.map(d => `<li><b>${d.abbr}</b>：${esc(plain(d.ae.common[0]))}</li>`).join('')}</ul>${gi.length > 1 ? `<p class="alert">腸胃道副作用可能相加：${gi.map(id => DM.drugById[id].abbr).join('、')}。</p>` : ''}</div>
-      </div>
-      <h3>心腎保護實證（各藥物本身）</h3>
-      <ul>${drugs.map(d => `<li><b>${esc(d.name)}</b>：${fmt(pick(d.cardio))}</li>`).join('')}</ul>
-      <p class="note">上面是各藥物單獨的試驗證據。合併使用時的心腎效益多來自子群分析，沒有專門試驗時本站不推論「效益相加」。</p>`;
+      <div class="note"><b>不能用涵蓋格數評分。</b>涵蓋缺陷的數量不等於降 HbA1c 幅度，更不等於心腎結果：SGLT2i 只作用在腎臟一格，卻有最一致的心衰竭與腎臟結果證據。${overlap.length && !redund.length ? '重疊也不一定代表無效：例如 metformin 與 TZD 都作用於肝臟，但分子機轉不同。' : ''}</div>
+      <p><a class="btn small" href="#pool-combo" style="text-decoration:none">把這個組合放進水池模擬器 →</a></p>
+      <details class="dgfold" data-dfold="combo"${drugOpen.combo ? ' open' : ''}><summary><b>各藥物單獨的資料</b><span class="dgfold-info">體重、不良反應、心腎實證</span><span class="dgfold-hint">${drugOpen.combo ? '收合' : '展開'}</span></summary><div class="dgbody">
+        <div class="grid2"><div><h3>體重</h3><ul>${drugs.map(d => `<li>${esc(d.name)}：${esc(d.weight.t)}</li>`).join('')}</ul></div>
+        <div><h3>常見不良反應</h3><ul>${drugs.map(d => `<li><b>${d.abbr}</b>：${esc(plain(d.ae.common[0]))}</li>`).join('')}</ul></div></div>
+        <h3>心腎保護實證</h3><ul>${drugs.map(d => `<li><b>${esc(d.name)}</b>：${fmt(pick(d.cardio))}</li>`).join('')}</ul>
+        <p class="note">這些是各藥物單獨的試驗證據。合併使用時的心腎效益多來自子群分析，沒有專門試驗時本站不推論「效益相加」。</p>
+        <p>${drugs.map(d => `<a href="#drug-${d.id}">${esc(d.name)} →</a>`).join('　')}</p></div></details>`;
     }
     return `<h1>Module 5　藥物互補性與合併治療</h1>
-    <p class="lede">選一種或多種藥物，看它們作用在哪些缺陷、哪裡互補、哪裡重疊，以及合併時要注意什麼。</p>
-    <div class="panel"><b>快速範例</b><div class="chips">${DM.comboPresets.map((p, i) => `<button type="button" class="chip" data-cpreset="${i}">${p.name}</button>`).join('')}</div>
-    <b>自行選擇</b><div class="chips">${DM.drugOrder.map(id => `<button type="button" class="chip" data-cdrug="${id}" aria-pressed="${sel.includes(id)}">${esc(DM.drugById[id].name)}</button>`).join('')}</div>
+    <p class="lede">選兩種以上藥物，看這樣合併好不好、要注意什麼、健保怎麼給付，以及機轉上哪裡互補、哪裡重疊。</p>
+    <div class="panel"><b>快速範例</b><div class="chips cpre">${DM.comboPresets.map((p, i) => `<button type="button" class="chip" data-cpreset="${i}">${p.name}</button>`).join('')}</div>
+    <b>自行選擇</b><div class="chips">${DM.drugOrder.map(id => `<button type="button" class="chip" data-cdrug="${id}" aria-pressed="${sel.includes(id)}" title="${esc(DM.drugById[id].name)}">${id === 'insulin' ? '胰島素' : esc(poolShort[id])}</button>`).join('')}</div>
     <button type="button" class="btn small ghost" data-cclear>清除選擇</button></div>
     ${res}${doneBtn('combo')}`;
   }

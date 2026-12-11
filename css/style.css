@@ -643,3 +643,12 @@ g.m1o:focus-visible .hit,g.m1o:hover .hit{stroke:var(--teal);stroke-width:2;stro
 .dgfold-info{color:var(--muted);font-size:.9em}
 .dgbody{padding:2px 16px 14px}
 .dl+.dgfold~.dgfold{margin-top:10px}
+/* Module 5：結論在前、健保與複方 */
+.vtags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+.vtag{display:inline-block;font-size:.85em;font-weight:700;line-height:1.6;border:1px solid var(--muted);border-radius:999px;padding:0 10px;color:var(--ink)}
+.vban,.nh-no,.nh-one{border-color:var(--path);color:var(--path)}
+.nh-cond{border-color:var(--drug);color:var(--drug)}
+.cbnhi ul{margin:0;padding-left:1.2em}
+.cbnhi li{margin:0 0 8px}
+.cbnhi h3{margin-top:0}
+@media (max-width:640px){.cpre{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px}.cpre .chip{flex:0 0 auto}}
